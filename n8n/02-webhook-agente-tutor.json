@@ -1996,11 +1996,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        2180
+        2420,
+        1980
       ],
       "parameters": {
-        "jsCode": "const a = $('Decisión: ubicar alerta').first().json; const f = a.fila || [];\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst msgs = $input.all().map(i => i.json).filter(m => m.id && m.texto).sort((x, y) => x.id - y.id);\nconst chat = msgs.map(m => `<tr><td style=\"padding:8px 10px;vertical-align:top;font-weight:bold;color:${m.rol === 'ecos' ? '#083D77' : '#1F2A37'};white-space:nowrap\">${m.rol === 'ecos' ? 'Ecos' : esc(f[3] || 'Estudiante')}</td><td style=\"padding:8px 10px;color:#1F2A37;white-space:pre-wrap\">${esc(m.texto)}</td></tr>`).join('');\nconst html = `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#1F2A37\">\n<h2 style=\"color:#083D77;margin:0 0 4px\">Reporte de alerta ${esc(a.id)} · ${esc(f[4] || '')}</h2>\n<p style=\"margin:0 0 16px;color:#5B6B7B\">${esc(f[3] || '')} (${esc(f[2] || '')}) · ${esc(f[5] || '')} · Colegio Gotitas del Saber · Confirmada el ${esc(a.fecha)}</p>\n<p><b>Qué observó Ecos:</b> ${esc(f[6] || '')}</p><p><b>Cruce con notas y asistencia:</b> ${esc(f[7] || '')}</p><p><b>Acción sugerida:</b> ${esc(f[8] || '')}</p>\n<h3 style=\"color:#083D77;margin-top:24px\">Chat completo de la sesión</h3>\n<table style=\"border-collapse:collapse;width:100%;border:1px solid #DCE6EE\">${chat || '<tr><td style=\"padding:8px\">No se encontraron mensajes de esta sesión.</td></tr>'}</table>\n<p style=\"margin-top:20px;font-size:12px;color:#6B7785\">Este reporte se envía porque confirmaste la alerta. Puedes reenviarlo al DECE o a quien corresponda. Ecos · Tutor académico, un producto de Brain.</p></div>`;\nreturn [{ json: { html, subject: `Ecos · Reporte de la alerta ${a.id}: ${f[3] || ''}` } }];"
+        "jsCode": "const a = $('Decisión: ubicar alerta').first().json; const f = a.fila || [];\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst msgs = $('Decisión: chat de la sesión').all().map(i => i.json).filter(m => m.id && m.texto).sort((p, q) => p.id - q.id);\nlet disp = [];\ntry { disp = JSON.parse($json.choices[0].message.content).disparadores || []; } catch (e) {}\ndisp = disp.filter(d => Number.isInteger(d.mensaje) && d.mensaje >= 1 && d.mensaje <= msgs.length).slice(0, 3);\nconst reg = ($('Decisión: leer Registro (Sheets)').first().json.values || []).find(r => r[0] && r[0] === f[12]) || [];\nconst NOMBRES = { 'M.4.1.5': 'Potencias, raíces y operaciones combinadas', 'M.4.1.8': 'Lenguaje algebraico', 'M.4.1.10': 'Ecuaciones y problemas', 'M.4.1.11': 'Inecuaciones', 'M.4.3.1': 'Tablas de frecuencias y gráficos', 'M.4.3.2': 'Frecuencia relativa y acumulada' };\nconst font = 'font-family:Arial,Helvetica,sans-serif;';\nconst triggers_html = (disp.length ? disp : [{ mensaje: 0, motivo: f[6] || '' }]).map((d, i) => `<tr><td style=\"padding:0 0 10px 0;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td bgcolor=\"#FFF4D6\" style=\"background-color:#FFF4D6;border-left:4px solid #E0A82E;border-radius:8px;padding:12px 14px;${font}font-size:14px;line-height:20px;color:#1F2A37;\"><b style=\"color:#8A5A00;\">DISPARADOR ${i + 1}</b>${d.mensaje ? ` · mensaje #${d.mensaje}` : ''}<br>${esc(d.motivo)}</td></tr></table></td></tr>`).join('');\nconst mapa = {}; disp.forEach((d, i) => { mapa[d.mensaje] = i + 1; });\nconst chat_html = msgs.map((m, i) => {\n  const n = i + 1, ecos = m.rol === 'ecos', t = mapa[n];\n  const bg = t ? '#FFF4D6' : ecos ? '#EAF4FB' : '#FFFFFF';\n  const border = t ? '1px solid #E0A82E' : ecos ? '1px solid #EAF4FB' : '1px solid #DCE6EE';\n  const quien = ecos ? 'Ecos' : esc(f[3] || 'Estudiante');\n  const etiqueta = t ? ` · <b style=\"color:#8A5A00;\">DISPARADOR ${t}</b>` : '';\n  return `<tr><td align=\"${ecos ? 'left' : 'right'}\" style=\"padding:0 0 10px 0;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:85%;border-collapse:separate;\"><tr><td bgcolor=\"${bg}\" style=\"background-color:${bg};border:${border};border-radius:12px;padding:10px 12px;${font}font-size:14px;line-height:20px;color:#1F2A37;text-align:left;\"><span style=\"font-size:11px;color:#5B6B7B;\">#${n} · ${quien}${etiqueta}</span><br><span style=\"white-space:pre-wrap;\">${esc(m.texto)}</span></td></tr></table></td></tr>`;\n}).join('');\nconst modoTxt = reg[7] || 'General';\nconst datos = { docente_nombre: 'Lcda. Ana Salazar', fecha_confirmacion: a.fecha, tipo_alerta: f[4] || '', estudiante: f[3] || '', codigo: f[2] || '',\n  curso: '8vo EGB A', colegio: 'Colegio Gotitas del Saber', unidad: 'Unidad 2',\n  destreza: f[5] && NOMBRES[f[5]] ? `${f[5]} · ${NOMBRES[f[5]]}` : (f[5] || '—'), destreza_codigo: f[5] || '',\n  fecha_sesion: reg[1] || f[1] || '', duracion: reg[2] ? `${reg[2]} min` : '', modo: modoTxt,\n  promedio: '', faltas: '', resumen: reg[19] || f[6] || '', num_mensajes: String(msgs.length),\n  url_informe: 'https://docs.google.com/spreadsheets/d/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/edit' };\nconst cruce = String(f[7] || '');\nconst mp = cruce.match(/promedio[^0-9]*([0-9]+[.,][0-9]+)/i); datos.promedio = mp ? mp[1] : 'ver informe';\nconst mf = cruce.match(/([0-9]+)\\s*faltas?/i); datos.faltas = mf ? mf[1] : (/sin faltas/i.test(cruce) ? '0' : 'ver informe');\nlet html = String($('Decisión: leer plantilla del reporte (Drive)').first().json.texto || '');\nconst crudos = { triggers_html, chat_html, url_informe: datos.url_informe };\nhtml = html.replace(/\\{\\{\\s*\\$json\\.([a-z_]+)\\s*\\}\\}/g, (m, k) => crudos[k] !== undefined ? crudos[k] : esc(datos[k]));\nreturn [{ json: { html, subject: `Ecos · Reporte de alerta confirmada: ${datos.estudiante}${datos.destreza_codigo ? ' · ' + datos.destreza_codigo : ''}` } }];"
       }
     },
     {
@@ -2063,6 +2063,103 @@
               }
             ]
           }
+        }
+      }
+    },
+    {
+      "id": "e6eea4e0-9d0a-4e9b-bd0a-601a3d0877e6",
+      "name": "Decisión: leer Registro (Sheets)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        1980
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/Registro!A1%3AU3000",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      }
+    },
+    {
+      "id": "59ad855c-dcc8-4f79-8a32-a3a00ea28fbe",
+      "name": "Decisión: leer plantilla del reporte (Drive)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        1980
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "me5LrX3RS0VFQklk",
+          "name": "Google Drive account"
+        }
+      },
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files/1z3srjYv_2wcqh7IhJFQNKXJFN9xh_cbQ?alt=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ee38ad67-22cf-455b-a40b-25ef6f6c438a",
+      "name": "Decisión: armar prompt de disparadores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        1980
+      ],
+      "parameters": {
+        "jsCode": "const a = $('Decisión: ubicar alerta').first().json; const f = a.fila || [];\nconst msgs = $('Decisión: chat de la sesión').all().map(i => i.json).filter(m => m.id && m.texto).sort((p, q) => p.id - q.id);\nconst lista = msgs.map((m, i) => `#${i + 1} ${m.rol === 'ecos' ? 'Ecos' : 'Estudiante'}: ${m.texto}`).join('\\n').slice(-14000);\nconst schema = { type: 'object', additionalProperties: false, required: ['disparadores'], properties: { disparadores: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['mensaje', 'motivo'], properties: { mensaje: { type: 'integer' }, motivo: { type: 'string' } } } } } };\nreturn [{ json: { req: { model: 'gpt-5.5', reasoning_effort: 'low', response_format: { type: 'json_schema', json_schema: { name: 'disparadores', strict: true, schema } },\n  messages: [{ role: 'system', content: 'Te doy una alerta de aprendizaje o bienestar y el chat numerado de la sesión. Devuelve de 1 a 3 disparadores: el número de un mensaje DEL ESTUDIANTE que sustenta la alerta y el motivo en una frase corta para la docente (lenguaje que no etiqueta, sin diagnósticos). Usa solo números que existan.' },\n    { role: 'user', content: `Alerta ${f[4] || ''}: ${f[6] || ''}\\n\\nChat:\\n${lista}` }] } } }];"
+      }
+    },
+    {
+      "id": "968e88db-c3fc-4476-aeb7-f8a6df95874a",
+      "name": "Decisión: GPT disparadores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        1980
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "openAiApi": {
+          "id": "Anhx4lRjnaALK6y2",
+          "name": "OpenAi account"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req) }}",
+        "options": {
+          "timeout": 45000
         }
       }
     }
@@ -2922,7 +3019,7 @@
       "main": [
         [
           {
-            "node": "Decisión: armar reporte",
+            "node": "Decisión: leer Registro (Sheets)",
             "type": "main",
             "index": 0
           }
@@ -2956,6 +3053,50 @@
         [
           {
             "node": "Responder: página de decisión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: leer Registro (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Decisión: leer plantilla del reporte (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: leer plantilla del reporte (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Decisión: armar prompt de disparadores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: armar prompt de disparadores": {
+      "main": [
+        [
+          {
+            "node": "Decisión: GPT disparadores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: GPT disparadores": {
+      "main": [
+        [
+          {
+            "node": "Decisión: armar reporte",
             "type": "main",
             "index": 0
           }
