@@ -901,7 +901,7 @@
     },
     {
       "id": "341bffa0-c8c5-437c-92d8-498c689049d5",
-      "name": "Enviar: GPT tutor (gpt-5.5)",
+      "name": "Enviar: GPT tutor",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -938,7 +938,7 @@
         1000
       ],
       "parameters": {
-        "jsCode": "const r = $json;\nlet out;\ntry { out = JSON.parse(r.choices[0].message.content); }\ncatch (e) { out = { texto: 'Perdón, no pude responder bien. ¿Me lo cuentas otra vez?', pistas_disponibles: false, titulo: '' }; }\nconst p = $('Enviar: chat listo').first().json;\nreturn [{ json: { ...out, chat_id: p.chat_id, session_id: p.session_id, es_nuevo: p.es_nuevo,\n  titulo: String(out.titulo || p.mensaje.slice(0, 40)).slice(0, 60) } }];"
+        "jsCode": "const fixMath = (s) => typeof s !== 'string' ? s : s\n  .replace(/\\u0000b7/g, '·').replace(/\\u0000/g, '')\n  .replace(/\\\\\\[([\\s\\S]*?)\\\\\\]/g, (m, a) => '$$' + a.trim() + '$$')\n  .replace(/\\\\\\(([\\s\\S]*?)\\\\\\)/g, (m, a) => '$' + a.trim() + '$');\nconst fixDeep = (v) => typeof v === 'string' ? fixMath(v) : Array.isArray(v) ? v.map(fixDeep) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fixDeep(x)])) : v;\nconst r = $json;\nlet out;\ntry { out = JSON.parse(r.choices[0].message.content); }\ncatch (e) { out = { texto: 'Perdón, no pude responder bien. ¿Me lo cuentas otra vez?', pistas_disponibles: false, titulo: '' }; }\nconst p = $('Enviar: chat listo').first().json;\nout.texto = fixMath(out.texto);\nreturn [{ json: { ...out, chat_id: p.chat_id, session_id: p.session_id, es_nuevo: p.es_nuevo,\n  titulo: String(out.titulo || p.mensaje.slice(0, 40)).slice(0, 60) } }];"
       }
     },
     {
@@ -1198,7 +1198,7 @@
     },
     {
       "id": "c25e5f3c-dfd0-426f-9855-69652953633e",
-      "name": "Pista: GPT (gpt-5.5)",
+      "name": "Pista: GPT",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -1235,7 +1235,7 @@
         1400
       ],
       "parameters": {
-        "jsCode": "const tipo = $('Pista: armar prompt').first().json.tipo;\nlet h = null;\ntry { h = JSON.parse($json.choices[0].message.content); } catch (e) {}\nconst txt = (v) => typeof v === 'string' ? v : '';\nlet pista;\nif (h && h.contenido && tipo === 'paso_a_paso' && Array.isArray(h.contenido.tarjetas) && h.contenido.tarjetas.length) {\n  pista = { tipo, contenido: { tarjetas: h.contenido.tarjetas.map(t => ({ titulo: txt(t.titulo) || 'Paso', texto: txt(t.texto) })) } };\n} else if (h && h.contenido && tipo === 'grafico' && txt(h.contenido.grafico)) {\n  pista = { tipo, contenido: { grafico: h.contenido.grafico, titulo: txt(h.contenido.titulo) || 'Pista gráfica', descripcion: txt(h.contenido.descripcion) || 'Gráfico de apoyo.', datos: h.contenido.datos || {} } };\n} else if (h && h.contenido && tipo === 'ejemplo' && txt(h.contenido.texto)) {\n  pista = { tipo, contenido: { texto: h.contenido.texto } };\n} else if (tipo === 'grafico') {\n  pista = { tipo, contenido: { grafico: 'texto', titulo: 'Pista', descripcion: 'No pude dibujar el gráfico. Intenta con la pista paso a paso.', datos: {} } };\n} else if (tipo === 'ejemplo') {\n  pista = { tipo, contenido: { texto: 'No pude preparar el ejemplo. Intenta con la pista paso a paso.' } };\n} else {\n  pista = { tipo: 'paso_a_paso', contenido: { tarjetas: [{ titulo: 'Paso 1', texto: 'Vuelve a leer el enunciado e identifica qué te piden.' }] } };\n}\nconst ultimo = $('Pista: mensajes del chat').all().map(i => i.json).filter(m => m.id && m.rol === 'ecos').sort((a, b) => b.id - a.id)[0];\nreturn [{ json: { pista, mensaje_id: ultimo ? ultimo.id : 0 } }];"
+        "jsCode": "const fixMath = (s) => typeof s !== 'string' ? s : s\n  .replace(/\\u0000b7/g, '·').replace(/\\u0000/g, '')\n  .replace(/\\\\\\[([\\s\\S]*?)\\\\\\]/g, (m, a) => '$$' + a.trim() + '$$')\n  .replace(/\\\\\\(([\\s\\S]*?)\\\\\\)/g, (m, a) => '$' + a.trim() + '$');\nconst fixDeep = (v) => typeof v === 'string' ? fixMath(v) : Array.isArray(v) ? v.map(fixDeep) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fixDeep(x)])) : v;\nconst tipo = $('Pista: armar prompt').first().json.tipo;\nlet h = null;\ntry { h = JSON.parse($json.choices[0].message.content); } catch (e) {}\nconst txt = (v) => typeof v === 'string' ? v : '';\nlet pista;\nif (h && h.contenido && tipo === 'paso_a_paso' && Array.isArray(h.contenido.tarjetas) && h.contenido.tarjetas.length) {\n  pista = { tipo, contenido: { tarjetas: h.contenido.tarjetas.map(t => ({ titulo: txt(t.titulo) || 'Paso', texto: txt(t.texto) })) } };\n} else if (h && h.contenido && tipo === 'grafico' && txt(h.contenido.grafico)) {\n  pista = { tipo, contenido: { grafico: h.contenido.grafico, titulo: txt(h.contenido.titulo) || 'Pista gráfica', descripcion: txt(h.contenido.descripcion) || 'Gráfico de apoyo.', datos: h.contenido.datos || {} } };\n} else if (h && h.contenido && tipo === 'ejemplo' && txt(h.contenido.texto)) {\n  pista = { tipo, contenido: { texto: h.contenido.texto } };\n} else if (tipo === 'grafico') {\n  pista = { tipo, contenido: { grafico: 'texto', titulo: 'Pista', descripcion: 'No pude dibujar el gráfico. Intenta con la pista paso a paso.', datos: {} } };\n} else if (tipo === 'ejemplo') {\n  pista = { tipo, contenido: { texto: 'No pude preparar el ejemplo. Intenta con la pista paso a paso.' } };\n} else {\n  pista = { tipo: 'paso_a_paso', contenido: { tarjetas: [{ titulo: 'Paso 1', texto: 'Vuelve a leer el enunciado e identifica qué te piden.' }] } };\n}\nconst ultimo = $('Pista: mensajes del chat').all().map(i => i.json).filter(m => m.id && m.rol === 'ecos').sort((a, b) => b.id - a.id)[0];\npista = fixDeep(pista);\nreturn [{ json: { pista, mensaje_id: ultimo ? ultimo.id : 0 } }];"
       }
     },
     {
@@ -1780,14 +1780,14 @@
       "main": [
         [
           {
-            "node": "Enviar: GPT tutor (gpt-5.5)",
+            "node": "Enviar: GPT tutor",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Enviar: GPT tutor (gpt-5.5)": {
+    "Enviar: GPT tutor": {
       "main": [
         [
           {
@@ -1897,14 +1897,14 @@
       "main": [
         [
           {
-            "node": "Pista: GPT (gpt-5.5)",
+            "node": "Pista: GPT",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Pista: GPT (gpt-5.5)": {
+    "Pista: GPT": {
       "main": [
         [
           {
