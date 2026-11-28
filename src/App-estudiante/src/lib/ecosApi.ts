@@ -53,9 +53,7 @@ export function isDemoModeEnabled(): boolean {
 }
 
 function getWebhookUrl(): string {
-  return String(import.meta.env["VITE_N8N_URL"] ?? "").trim();
-}
-
+return String(import.meta.env["VITE_N8N_URL"] || "https://n8n.edgemarketing.tech/webhook/ecos").trim();
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
