@@ -53,7 +53,9 @@ export function isDemoModeEnabled(): boolean {
 }
 
 function getWebhookUrl(): string {
-return String(import.meta.env["VITE_N8N_URL"] || "https://n8n.edgemarketing.tech/webhook/ecos").trim();
+  return String(import.meta.env["VITE_N8N_URL"] || "https://n8n.edgemarketing.tech/webhook/ecos").trim();
+}
+
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -185,9 +187,7 @@ export async function listarChats(codigo: string): Promise<ChatSummary[]> {
     await delay(500);
     return [...demoState.list];
   }
-  const data = await postWebhook({ accion: "listar_chats", codigo }, (raw) =>
-    listChatsResponseSchema.parse(raw),
-  );
+  const data = await postWebhook({ accion: "listar_chats", codigo }, (raw) => listChatsResponseSchema.parse(raw));
   return data.chats;
 }
 
@@ -389,11 +389,7 @@ export async function terminarSesion(params: {
   return data.resumen;
 }
 
-export function terminarSesionBeacon(params: {
-  codigo: string;
-  chat_id: string | null;
-  session_id: string;
-}): void {
+export function terminarSesionBeacon(params: { codigo: string; chat_id: string | null; session_id: string }): void {
   if (isDemoModeEnabled() || typeof navigator === "undefined" || !navigator.sendBeacon) {
     return;
   }
@@ -419,7 +415,5 @@ export async function borrarChat(codigo: string, chat_id: string): Promise<{ ok:
     return { ok: true };
   }
 
-  return postWebhook({ accion: "borrar_chat", codigo, chat_id }, (raw) =>
-    okResponseSchema.parse(raw),
-  );
+  return postWebhook({ accion: "borrar_chat", codigo, chat_id }, (raw) => okResponseSchema.parse(raw));
 }
