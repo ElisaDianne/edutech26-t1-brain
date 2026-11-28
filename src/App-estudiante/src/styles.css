@@ -1,0 +1,271 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --font-sans: var(--ecos-font-family);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-surface: var(--success-surface);
+  --color-ecos-bubble-border: var(--ecos-bubble-border);
+  --color-control-border: var(--control-border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.75rem;
+  --ecos-font-family: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  --ecos-font-size: 16px;
+  --ecos-bubble-size: 18px;
+  --ecos-line-height: 1.55;
+
+  /* Paleta Ecos (WCAG AA >= 4.5:1 texto, >= 3:1 bordes de controles) */
+  --background: oklch(0.988 0.022 106); /* #FDFDEB crema */
+  --foreground: oklch(0.352 0.044 205); /* #1D4348 texto principal */
+  --card: oklch(1 0 0); /* #FFFFFF */
+  --card-foreground: oklch(0.352 0.044 205);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.352 0.044 205);
+  --primary: oklch(0.356 0.114 254); /* #083D77 azul principal */
+  --primary-foreground: oklch(1 0 0); /* #FFFFFF */
+  --secondary: oklch(0.945 0.025 198); /* tono suave derivado de #BBDDDD */
+  --secondary-foreground: oklch(0.30 0.05 210);
+  --muted: oklch(0.955 0.016 110);
+  --muted-foreground: oklch(0.44 0.04 206); /* >= 6:1 sobre crema y blanco */
+  --accent: oklch(0.875 0.036 196); /* #BBDDDD acento suave */
+  --accent-foreground: oklch(0.28 0.05 215);
+  --success: oklch(0.65 0.125 117); /* #92A03A acento gráfico */
+  --success-foreground: oklch(0.41 0.095 117); /* oscurecido >= 6.5:1 para texto */
+  --success-surface: oklch(0.955 0.035 117);
+  --ecos-bubble-border: oklch(0.855 0.042 196); /* #BBDDDD */
+  --control-border: oklch(0.58 0.052 204); /* >= 3.5:1 para bordes de inputs/botones */
+  --destructive: oklch(0.48 0.185 26); /* rojo accesible >= 6:1 */
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.84 0.038 196);
+  --input: oklch(0.58 0.052 204);
+  --ring: oklch(0.356 0.114 254);
+  --chart-1: oklch(0.356 0.114 254);
+  --chart-2: oklch(0.65 0.125 117);
+  --chart-3: oklch(0.44 0.065 205);
+  --chart-4: oklch(0.75 0.06 196);
+  --chart-5: oklch(0.48 0.185 26);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.352 0.044 205);
+  --sidebar-primary: oklch(0.356 0.114 254);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.92 0.028 196);
+  --sidebar-accent-foreground: oklch(0.28 0.05 215);
+  --sidebar-border: oklch(0.855 0.042 196);
+  --sidebar-ring: oklch(0.356 0.114 254);
+}
+
+/* Alto contraste (Ajustes de lectura) */
+.high-contrast {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.18 0.02 220);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.02 220);
+  --primary: oklch(0.25 0.11 254);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.93 0.02 210);
+  --secondary-foreground: oklch(0.18 0.02 220);
+  --muted: oklch(0.95 0 0);
+  --muted-foreground: oklch(0.28 0.02 220);
+  --accent: oklch(0.84 0.05 205);
+  --accent-foreground: oklch(0.15 0.02 220);
+  --success-foreground: oklch(0.32 0.095 117);
+  --ecos-bubble-border: oklch(0.32 0.04 220);
+  --control-border: oklch(0.25 0.03 220);
+  --border: oklch(0.35 0.03 220);
+  --input: oklch(0.25 0.03 220);
+  --ring: oklch(0.18 0.02 220);
+  --sidebar: oklch(0.98 0 0);
+  --sidebar-border: oklch(0.35 0.03 220);
+}
+
+.reading-font-easy {
+  --ecos-font-family: "Atkinson Hyperlegible", "Inter Variable", system-ui, sans-serif;
+}
+
+.reading-spacing-wide {
+  --ecos-line-height: 1.85;
+  letter-spacing: 0.012em;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    font-family: var(--ecos-font-family);
+    font-size: var(--ecos-font-size);
+    line-height: var(--ecos-line-height);
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 8rem;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Burbuja de mensajes >= 18px base, escalando con ajustes de lectura */
+.ecos-bubble-text {
+  font-size: var(--ecos-bubble-size);
+  line-height: var(--ecos-line-height);
+}
+
+/* Contenedores seguros para tablas y fórmulas anchas */
+.ecos-markdown table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+
+.ecos-markdown th,
+.ecos-markdown td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.ecos-markdown th {
+  background-color: var(--secondary);
+  font-weight: 600;
+}
+
+.ecos-markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+  margin: 0.5rem 0;
+  max-width: 100%;
+}
+
+.ecos-markdown p + p {
+  margin-top: 0.65rem;
+}
+
+.ecos-markdown ul,
+.ecos-markdown ol {
+  margin: 0.5rem 0;
+  padding-left: 1.4rem;
+}
+
+.ecos-markdown ul {
+  list-style-type: disc;
+}
+
+.ecos-markdown ol {
+  list-style-type: decimal;
+}
+
+.ecos-markdown li + li {
+  margin-top: 0.25rem;
+}
+
+.ecos-markdown a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Respeto a prefers-reduced-motion y ajuste manual */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
