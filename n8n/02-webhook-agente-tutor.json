@@ -1,0 +1,2019 @@
+{
+  "name": "Ecos · 2 · Webhook y agente tutor",
+  "nodes": [
+    {
+      "id": "494dd06e-68d3-4034-835b-60d6951c5edc",
+      "name": "Webhook Ecos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ecos",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "webhookId": "a7e00c60-9780-4fe6-9625-8a9323080a04"
+    },
+    {
+      "id": "ff71624f-55ec-4472-a1cc-00a5d874f9b8",
+      "name": "Normalizar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "jsCode": "let b = $json.body;\nif (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }\nif (!b || typeof b !== 'object') b = {};\nif (b.codigo) b.codigo = String(b.codigo).trim().toUpperCase();\nreturn [{ json: b }];"
+      }
+    },
+    {
+      "id": "1c058f2d-6275-4374-8b57-60ab8af10f31",
+      "name": "Según la acción",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "validar_estudiante",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "validar_estudiante"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "aceptar_aviso",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "aceptar_aviso"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "listar_chats",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "listar_chats"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "obtener_chat",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "obtener_chat"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "borrar_chat",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "borrar_chat"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "enviar_mensaje",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "enviar_mensaje"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "pedir_pista",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pedir_pista"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "terminar_sesion",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "terminar_sesion"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "ff2d09b0-297d-4db8-9f1e-930dd59bf4b9",
+      "name": "Acción desconocida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        1900
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { error: 'accion_desconocida' } }];"
+      }
+    },
+    {
+      "id": "767df9aa-116a-4813-bf89-cf1251d10045",
+      "name": "Responder: error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        1900
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "0598cae8-6215-4592-b526-0f9e784dd05f",
+      "name": "Validar: buscar estudiante",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        700,
+        0
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "estudiantes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=codigo=eq.{{ $json.codigo || 'X' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "66414022-4a52-45d5-a0cb-52bf54b6cd0f",
+      "name": "Validar: armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const MATERIAS = [\n  { id: 'ingles-8vo', nombre: 'Inglés' }, { id: 'lengua-8vo', nombre: 'Lengua' },\n  { id: 'matematica-8vo', nombre: 'Matemática' }, { id: 'ciencias-naturales-8vo', nombre: 'Ciencias Naturales' },\n  { id: 'estudios-sociales-8vo', nombre: 'Estudios Sociales' }, { id: 'cultura-arte-8vo', nombre: 'Cultura y Arte' } ];\nconst e = $input.all().map(i => i.json).find(x => x.codigo);\nif (!e) return [{ json: { valido: false, aviso_aceptado: false } }];\nreturn [{ json: {\n  valido: true,\n  estudiante: { codigo: e.codigo, nombre: e.nombre_ficticio, curso: e.curso || '8vo EGB', paralelo: e.paralelo || '', colegio: 'Colegio Gotitas del Saber' },\n  materia: { id: 'matematica-8vo', nombre: 'Matemática', curso: e.curso || '8vo EGB' },\n  materias: MATERIAS,\n  aviso_aceptado: e.aviso_aceptado === true\n} }];"
+      }
+    },
+    {
+      "id": "1877493a-4d2f-449f-abe1-5c33a601614c",
+      "name": "Responder: validar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        0
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "60082230-8f41-44f5-9e9d-299c768a40e2",
+      "name": "Aviso: marcar aceptado",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        700,
+        200
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "estudiantes",
+        "filterType": "string",
+        "filterString": "=codigo=eq.{{ $json.codigo || 'X' }}",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "aviso_aceptado",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "aviso_aceptado_en",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e4976297-03a6-4c6c-ad8e-bf0a04ae6652",
+      "name": "Aviso: ok",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { ok: true } }];"
+      }
+    },
+    {
+      "id": "bac59467-b9c9-4b67-90a9-8e2acbe18505",
+      "name": "Responder: aviso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        200
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "664ecce4-9696-4c21-9a5a-65c362132557",
+      "name": "Listar: chats del estudiante",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        700,
+        400
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "chats",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=codigo=eq.{{ $json.codigo || 'X' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d8134a81-f5f2-498c-b08a-271cd3c9d4b1",
+      "name": "Listar: armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const parseM = (m) => Array.isArray(m) ? m : (typeof m === 'string' && m ? m.replace(/[{}\"]/g, '').split(',').filter(Boolean) : ['matematica-8vo']);\nconst MODOS = ['general','estudio','actividad','repaso','ponerse_al_dia'];\nconst rows = $input.all().map(i => i.json).filter(r => r.chat_id);\nrows.sort((a, b) => String(b.actualizado_en || '').localeCompare(String(a.actualizado_en || '')));\nreturn [{ json: { chats: rows.map(r => ({ chat_id: r.chat_id, titulo: r.titulo || 'Chat', modo: MODOS.includes(r.modo) ? r.modo : 'general', actualizado_en: r.actualizado_en, materias: parseM(r.materias) })) } }];"
+      }
+    },
+    {
+      "id": "d5c1c610-40c0-4e37-8dbe-1d333bf78fe7",
+      "name": "Responder: listar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        400
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "f44eb047-ecbe-40f0-b6d4-e857cba8fc6c",
+      "name": "Obtener: chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        700,
+        600
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "chats",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $json.chat_id || '00000000-0000-0000-0000-000000000000' }}&codigo=eq.{{ $json.codigo || 'X' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "9318baf7-70de-4cca-a5d3-6c772dd82c16",
+      "name": "Obtener: mensajes",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        920,
+        600
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "mensajes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $('Normalizar').first().json.chat_id || '00000000-0000-0000-0000-000000000000' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "fe4a4fc1-4d22-48d8-af04-52a952e62a79",
+      "name": "Obtener: armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        600
+      ],
+      "parameters": {
+        "jsCode": "const parseM = (m) => Array.isArray(m) ? m : (typeof m === 'string' && m ? m.replace(/[{}\"]/g, '').split(',').filter(Boolean) : ['matematica-8vo']);\nconst MODOS = ['general','estudio','actividad','repaso','ponerse_al_dia'];\nconst chat = $('Obtener: chat').all().map(i => i.json).find(x => x.chat_id);\nconst b = $('Normalizar').first().json;\nif (!chat) return [{ json: { chat_id: b.chat_id || '', titulo: 'Chat', modo: 'general', materias: ['matematica-8vo'], mensajes: [] } }];\nconst mensajes = $input.all().map(i => i.json).filter(m => m.id).sort((a, b) => a.id - b.id).map(m => {\n  const o = { rol: m.rol === 'ecos' ? 'ecos' : 'estudiante', texto: m.texto || '', fecha: m.creado_en };\n  if (m.pistas_disponibles !== null && m.pistas_disponibles !== undefined) o.pistas_disponibles = !!m.pistas_disponibles;\n  let p = m.pista; if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = null; } }\n  if (p && p.tipo && p.contenido) o.pista = p;\n  return o; });\nreturn [{ json: { chat_id: chat.chat_id, titulo: chat.titulo || 'Chat', modo: MODOS.includes(chat.modo) ? chat.modo : 'general', materias: parseM(chat.materias), mensajes } }];"
+      }
+    },
+    {
+      "id": "2b99abed-4d7a-4df3-afb6-ff72f0db482a",
+      "name": "Responder: obtener",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        600
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "289d1075-b98d-46be-bb7e-9d35a31afff0",
+      "name": "Borrar: chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        700,
+        800
+      ],
+      "parameters": {
+        "operation": "delete",
+        "tableId": "chats",
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $json.chat_id || '00000000-0000-0000-0000-000000000000' }}&codigo=eq.{{ $json.codigo || 'X' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d40eb130-da61-4bdf-8302-9a5eafdffcf7",
+      "name": "Borrar: ok",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        800
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { ok: true } }];"
+      }
+    },
+    {
+      "id": "c3be1f53-fb70-4c64-9c8a-cd92893c2fd7",
+      "name": "Responder: borrar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        800
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "4d42df03-051d-4f23-b65a-946ac2828a94",
+      "name": "Enviar: preparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "const b = $('Normalizar').first().json;\nconst MODOS = ['general','estudio','actividad','repaso','ponerse_al_dia'];\nreturn [{ json: {\n  codigo: b.codigo || '', chat_id: b.chat_id || null, session_id: String(b.session_id || ''),\n  modo: MODOS.includes(b.modo) ? b.modo : 'general',\n  materias: Array.isArray(b.materias) && b.materias.length ? b.materias : ['matematica-8vo'],\n  mensaje: String(b.mensaje || '').slice(0, 4000), es_nuevo: !b.chat_id } }];"
+      }
+    },
+    {
+      "id": "96c7abd9-db81-472d-866f-7bf9fda98b72",
+      "name": "Enviar: ¿chat nuevo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        920,
+        1000
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "a71dfc7c-2bd4-4d62-8dee-6c2ff40a03d1",
+              "leftValue": "={{ $json.es_nuevo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2a36253f-5d42-44c2-98e3-f92bc22b4b22",
+      "name": "Enviar: crear chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        900
+      ],
+      "parameters": {
+        "operation": "create",
+        "tableId": "chats",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "codigo",
+              "fieldValue": "={{ $json.codigo }}"
+            },
+            {
+              "fieldId": "titulo",
+              "fieldValue": "={{ $json.mensaje.slice(0, 60) }}"
+            },
+            {
+              "fieldId": "modo",
+              "fieldValue": "={{ $json.modo }}"
+            },
+            {
+              "fieldId": "materias",
+              "fieldValue": "={{ '{' + $json.materias.join(',') + '}' }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "cc8eb029-cd7b-4476-9883-0db0eb165bfa",
+      "name": "Enviar: chat listo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Enviar: preparar').first().json;\nlet chat_id = p.chat_id;\nif (p.es_nuevo) chat_id = $input.first().json.chat_id;\nif (!chat_id) throw new Error('No se pudo crear el chat');\nreturn [{ json: { ...p, chat_id } }];"
+      }
+    },
+    {
+      "id": "b031ff83-1fb6-4def-83b0-3332c60c0911",
+      "name": "Enviar: guardar mensaje del estudiante",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        1000
+      ],
+      "parameters": {
+        "operation": "create",
+        "tableId": "mensajes",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "chat_id",
+              "fieldValue": "={{ $('Enviar: chat listo').first().json.chat_id }}"
+            },
+            {
+              "fieldId": "session_id",
+              "fieldValue": "={{ $('Enviar: chat listo').first().json.session_id }}"
+            },
+            {
+              "fieldId": "rol",
+              "fieldValue": "estudiante"
+            },
+            {
+              "fieldId": "texto",
+              "fieldValue": "={{ $('Enviar: chat listo').first().json.mensaje }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "243d8ecd-d9e7-477d-b017-d5944e81930b",
+      "name": "Enviar: historial",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        1000
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "mensajes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $('Enviar: chat listo').first().json.chat_id }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "a9b9f6cf-4bd2-4b87-8b98-b0bce637752c",
+      "name": "Enviar: perfil del estudiante",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2020,
+        1000
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "estudiantes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=codigo=eq.{{ $('Enviar: chat listo').first().json.codigo || 'X' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "20782c09-2ddf-431c-a251-21b0f15ca361",
+      "name": "Enviar: leer planificación (Drive)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        1000
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files/17v0Yok64vohGT63c4XFahp3K2BXYZev4n5PIjlu8EX4/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "me5LrX3RS0VFQklk",
+          "name": "Google Drive account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "1a4e0e46-8235-4051-ba92-70254466414d",
+      "name": "Enviar: leer reglas (Drive)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2460,
+        1000
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files/1dYQiWLuHqrI88h7iNYl-KvsCTmKeifT8cPa7jJ9G6nI/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "me5LrX3RS0VFQklk",
+          "name": "Google Drive account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "9ac73097-433c-41f3-b692-5a9d12c0677f",
+      "name": "Enviar: buscar en el material (RAG)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1,
+      "position": [
+        2680,
+        1000
+      ],
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "prompt": "={{ $('Enviar: chat listo').first().json.mensaje }}",
+        "topK": 6,
+        "options": {
+          "queryName": "match_documents",
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "tipo",
+                "value": "material"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "9ba1eace-f84b-44b6-8cb4-1c6df99c817f",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1,
+      "position": [
+        2680,
+        1200
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "Anhx4lRjnaALK6y2",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "id": "b39d50d0-cb53-4d39-bb9b-2da6fe6c1de1",
+      "name": "Enviar: armar prompt del tutor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2900,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Enviar: chat listo').first().json;\nconst hist = $('Enviar: historial').all().map(i => i.json).filter(m => m.id && m.texto).sort((a, b) => a.id - b.id).slice(-20);\nconst est = $('Enviar: perfil del estudiante').all().map(i => i.json).find(x => x.codigo) || {};\nconst planif = String($('Enviar: leer planificación (Drive)').first().json.texto || '');\nconst reglas = String($('Enviar: leer reglas (Drive)').first().json.texto || '');\nconst docs = $input.all().map(i => i.json).filter(x => x.document && (!x.document.metadata || !x.document.metadata.tipo || x.document.metadata.tipo === 'material')).slice(0, 5);\nconst material = docs.map((d, i) => `[Fragmento ${i + 1}]\\n${d.document.pageContent}`).join('\\n\\n') || '(no se encontró material relacionado con este mensaje)';\nconst apoyo = est.necesidad_educativa && est.necesidad_educativa !== 'ninguna';\nconst modoTxt = { general: 'General', estudio: 'Estudiar', actividad: 'Hacer actividad o proyecto', repaso: 'Repasar o reforzar', ponerse_al_dia: 'Ponerme al día' }[p.modo];\nconst nombre = String(est.nombre_ficticio || '').split(' ')[0];\nconst system = `${reglas}\n\n---\nCONTEXTO DE ESTA CONVERSACIÓN\n- Fecha de hoy (simulada para la demo): viernes 28 de noviembre de 2025.\n- Estudiante: ${nombre || 'estudiante'}, ${est.curso || '8vo EGB'} ${est.paralelo || ''}, Colegio Gotitas del Saber.\n- Modo del chat: ${modoTxt}.\n- Materias elegidas: ${p.materias.join(', ')}. El material cargado es solo de Matemática 8vo, Unidad 2.${apoyo ? '\\n- Este estudiante aprende mejor con pasos más cortos, enunciados divididos y apoyo visual: adapta tu formato así, sin mencionarlo nunca.' : ''}\n\nPLANIFICACIÓN MICROCURRICULAR DEL DOCENTE (qué se vio cada semana, destrezas con su código, páginas y deberes):\n${planif}\n\nFRAGMENTOS DEL TEXTO DEL ESTUDIANTE RELACIONADOS CON EL MENSAJE (cita la página cuando aparece \"Pág.\"):\n${material}\n\n---\nRESPONDE SOLO CON UN JSON con estos campos:\n- texto: tu respuesta al estudiante (Markdown, fórmulas con $...$), siguiendo las reglas.\n- pistas_disponibles: true si el estudiante está trabado en un ejercicio y conviene ofrecerle una pista.\n- titulo: título corto del chat según el tema (máximo 6 palabras).\n- destreza: código de la destreza de la planificación que se trabaja (por ejemplo M.4.1.10) o \"ninguna\".\n- fuera_del_material: true si la pregunta no está en el material cargado.\n- busca_respuesta: true si el estudiante pidió la respuesta sin intentar el proceso.\n- bienestar: \"ninguno\", \"malestar\" o \"riesgo\".`;\nconst messages = [{ role: 'system', content: system }];\nfor (const m of hist) messages.push({ role: m.rol === 'ecos' ? 'assistant' : 'user', content: m.texto });\nif (!hist.length || hist[hist.length - 1].rol !== 'estudiante') messages.push({ role: 'user', content: p.mensaje });\nconst schema = { type: 'object', additionalProperties: false,\n  required: ['texto', 'pistas_disponibles', 'titulo', 'destreza', 'fuera_del_material', 'busca_respuesta', 'bienestar'],\n  properties: { texto: { type: 'string' }, pistas_disponibles: { type: 'boolean' }, titulo: { type: 'string' }, destreza: { type: 'string' },\n    fuera_del_material: { type: 'boolean' }, busca_respuesta: { type: 'boolean' }, bienestar: { type: 'string', enum: ['ninguno', 'malestar', 'riesgo'] } } };\nreturn [{ json: { req: { model: 'gpt-5.5', reasoning_effort: 'low', messages,\n  response_format: { type: 'json_schema', json_schema: { name: 'respuesta_ecos', strict: true, schema } } } } }];"
+      }
+    },
+    {
+      "id": "341bffa0-c8c5-437c-92d8-498c689049d5",
+      "name": "Enviar: GPT tutor (gpt-5.5)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        1000
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req) }}",
+        "options": {
+          "timeout": 44000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "Anhx4lRjnaALK6y2",
+          "name": "OpenAi account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "4f643de1-1edf-4211-aed2-97bf065af0f9",
+      "name": "Enviar: leer respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3340,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "const r = $json;\nlet out;\ntry { out = JSON.parse(r.choices[0].message.content); }\ncatch (e) { out = { texto: 'Perdón, no pude responder bien. ¿Me lo cuentas otra vez?', pistas_disponibles: false, titulo: '' }; }\nconst p = $('Enviar: chat listo').first().json;\nreturn [{ json: { ...out, chat_id: p.chat_id, session_id: p.session_id, es_nuevo: p.es_nuevo,\n  titulo: String(out.titulo || p.mensaje.slice(0, 40)).slice(0, 60) } }];"
+      }
+    },
+    {
+      "id": "4ea6f636-58e1-4da2-83f9-5852b9fd063a",
+      "name": "Enviar: guardar respuesta de Ecos",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3560,
+        1000
+      ],
+      "parameters": {
+        "operation": "create",
+        "tableId": "mensajes",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "chat_id",
+              "fieldValue": "={{ $('Enviar: leer respuesta').first().json.chat_id }}"
+            },
+            {
+              "fieldId": "session_id",
+              "fieldValue": "={{ $('Enviar: leer respuesta').first().json.session_id }}"
+            },
+            {
+              "fieldId": "rol",
+              "fieldValue": "ecos"
+            },
+            {
+              "fieldId": "texto",
+              "fieldValue": "={{ $('Enviar: leer respuesta').first().json.texto }}"
+            },
+            {
+              "fieldId": "pistas_disponibles",
+              "fieldValue": "={{ $('Enviar: leer respuesta').first().json.pistas_disponibles ? 'true' : 'false' }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "690b934e-2f76-4f06-9430-cab24f00dc22",
+      "name": "Enviar: ¿poner título?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3780,
+        1000
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "7a694fc8-5f6c-40f8-b46d-dff04e5f7968",
+              "leftValue": "={{ $('Enviar: leer respuesta').first().json.es_nuevo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "769d2ea1-3c2a-4763-b457-88bfe1e3cb38",
+      "name": "Enviar: título y fecha del chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4000,
+        900
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "chats",
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $('Enviar: leer respuesta').first().json.chat_id }}",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "titulo",
+              "fieldValue": "={{ $('Enviar: leer respuesta').first().json.titulo }}"
+            },
+            {
+              "fieldId": "actualizado_en",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "a543687e-d037-4406-9a34-bc0781d87e8f",
+      "name": "Enviar: fecha del chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4000,
+        1100
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "chats",
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $('Enviar: leer respuesta').first().json.chat_id }}",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "actualizado_en",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "2a69bcd1-6dba-491a-bff1-db13f53d6ac2",
+      "name": "Enviar: armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4220,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "const r = $('Enviar: leer respuesta').first().json;\nconst out = { chat_id: r.chat_id, respuesta: { texto: r.texto, pistas_disponibles: !!r.pistas_disponibles } };\nif (r.es_nuevo) out.titulo = r.titulo;\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "551173d9-3209-4ec2-9689-98172014d30c",
+      "name": "Responder: enviar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4440,
+        1000
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "f873ed52-da28-4703-bf25-e6952fd83955",
+      "name": "Pista: mensajes del chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        700,
+        1400
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "mensajes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $json.chat_id || '00000000-0000-0000-0000-000000000000' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d21a6c43-2296-454f-b202-031007b1f213",
+      "name": "Pista: leer planificación (Drive)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        1400
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files/17v0Yok64vohGT63c4XFahp3K2BXYZev4n5PIjlu8EX4/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "me5LrX3RS0VFQklk",
+          "name": "Google Drive account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "4a52fa6a-ada5-4211-b380-3072235124c1",
+      "name": "Pista: armar prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        1400
+      ],
+      "parameters": {
+        "jsCode": "const b = $('Normalizar').first().json;\nconst tipo = ['paso_a_paso', 'grafico', 'ejemplo'].includes(b.tipo) ? b.tipo : 'paso_a_paso';\nconst msgs = $('Pista: mensajes del chat').all().map(i => i.json).filter(m => m.id && m.texto).sort((a, x) => a.id - x.id).slice(-12);\nconst conversacion = msgs.map(m => `${m.rol === 'ecos' ? 'Ecos' : 'Estudiante'}: ${m.texto}`).join('\\n');\nconst planif = String($json.texto || '').slice(0, 12000);\nconst formatos = {\n  paso_a_paso: '{\"tipo\":\"paso_a_paso\",\"contenido\":{\"tarjetas\":[{\"titulo\":\"...\",\"texto\":\"...\"}]}} con 3 a 6 tarjetas que explican el procedimiento general (Markdown y $...$ permitidos).',\n  ejemplo: '{\"tipo\":\"ejemplo\",\"contenido\":{\"texto\":\"un ejercicio parecido, con otros datos, resuelto paso a paso en Markdown con $...$\"}}',\n  grafico: `{\"tipo\":\"grafico\",\"contenido\":{\"grafico\":\"<tipo>\",\"titulo\":\"...\",\"descripcion\":\"texto alternativo que describe el gráfico completo\",\"datos\":{...}}}. Elige el tipo que mejor represente el tema:\n- recta_numerica: datos {min, max, paso, puntos:[{valor, etiqueta?}], saltos:[{desde, hasta, etiqueta?}]} (enteros, suma y resta, signos, inecuaciones)\n- balanza: datos {izquierda, derecha, relacion:\"=\"|\"<\"|\">\"|\"≤\"|\"≥\", pasos?:[{izquierda, derecha, explicacion}]} (ecuaciones e inecuaciones; lados en LaTeX sin $)\n- grafico_estadistico: datos {tipo:\"barras\"|\"poligono\"|\"circular\", categorias:[...], valores:[...], eje_x?, eje_y?} (tablas de frecuencias)\n- organizador: datos {forma:\"secuencia\"|\"comparacion\"|\"mapa\"|\"arbol\", nodos:[{id, texto}], conexiones:[{de, a, etiqueta?}]} (jerarquía de operaciones, procedimientos, lenguaje algebraico)\n- barras_fraccion: datos {fracciones:[{numerador, denominador, etiqueta?}]}\n- plano_cartesiano: datos {x_min, x_max, y_min, y_max, puntos:[{x, y, etiqueta?}], lineas?:[{puntos:[{x, y}]}]}\n- figura_geometrica: datos {puntos:[{id, x, y, etiqueta?}], segmentos:[{de, a, etiqueta?}]} (coordenadas de 0 a 10)\n- diagrama_venn: datos {universo:{nombre}, conjuntos:[{id, nombre}], regiones:[{en:[id], elementos:[...], sombreada?}]}`\n};\nconst system = `Eres Ecos, tutor de Matemática 8vo EGB (Ecuador). Genera UNA pista del tipo \"${tipo}\" para el ejercicio en el que el estudiante está trabado, según la conversación.\nReglas: la pista usa SIEMPRE otros datos, nunca resuelve el ejercicio asignado ni da su respuesta; lenguaje simple, tuteo, sin juzgar.\nResponde SOLO con un JSON con este formato: ${formatos[tipo]}\n\nPlanificación del docente (para ubicar el tema):\n${planif}`;\nreturn [{ json: { tipo, req: { model: 'gpt-5.5', reasoning_effort: 'low', response_format: { type: 'json_object' },\n  messages: [{ role: 'system', content: system }, { role: 'user', content: `Conversación:\\n${conversacion || '(sin mensajes)'}` }] } } }];"
+      }
+    },
+    {
+      "id": "c25e5f3c-dfd0-426f-9855-69652953633e",
+      "name": "Pista: GPT (gpt-5.5)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        1400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req) }}",
+        "options": {
+          "timeout": 44000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "Anhx4lRjnaALK6y2",
+          "name": "OpenAi account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "3f1900a3-0043-4bba-8c97-2e1bf4fb1263",
+      "name": "Pista: validar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        1400
+      ],
+      "parameters": {
+        "jsCode": "const tipo = $('Pista: armar prompt').first().json.tipo;\nlet h = null;\ntry { h = JSON.parse($json.choices[0].message.content); } catch (e) {}\nconst txt = (v) => typeof v === 'string' ? v : '';\nlet pista;\nif (h && h.contenido && tipo === 'paso_a_paso' && Array.isArray(h.contenido.tarjetas) && h.contenido.tarjetas.length) {\n  pista = { tipo, contenido: { tarjetas: h.contenido.tarjetas.map(t => ({ titulo: txt(t.titulo) || 'Paso', texto: txt(t.texto) })) } };\n} else if (h && h.contenido && tipo === 'grafico' && txt(h.contenido.grafico)) {\n  pista = { tipo, contenido: { grafico: h.contenido.grafico, titulo: txt(h.contenido.titulo) || 'Pista gráfica', descripcion: txt(h.contenido.descripcion) || 'Gráfico de apoyo.', datos: h.contenido.datos || {} } };\n} else if (h && h.contenido && tipo === 'ejemplo' && txt(h.contenido.texto)) {\n  pista = { tipo, contenido: { texto: h.contenido.texto } };\n} else if (tipo === 'grafico') {\n  pista = { tipo, contenido: { grafico: 'texto', titulo: 'Pista', descripcion: 'No pude dibujar el gráfico. Intenta con la pista paso a paso.', datos: {} } };\n} else if (tipo === 'ejemplo') {\n  pista = { tipo, contenido: { texto: 'No pude preparar el ejemplo. Intenta con la pista paso a paso.' } };\n} else {\n  pista = { tipo: 'paso_a_paso', contenido: { tarjetas: [{ titulo: 'Paso 1', texto: 'Vuelve a leer el enunciado e identifica qué te piden.' }] } };\n}\nconst ultimo = $('Pista: mensajes del chat').all().map(i => i.json).filter(m => m.id && m.rol === 'ecos').sort((a, b) => b.id - a.id)[0];\nreturn [{ json: { pista, mensaje_id: ultimo ? ultimo.id : 0 } }];"
+      }
+    },
+    {
+      "id": "01164cd0-701f-481c-aebc-e6a19a5e4a9b",
+      "name": "Pista: guardar en el mensaje",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        1400
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "mensajes",
+        "filterType": "string",
+        "filterString": "=id=eq.{{ $json.mensaje_id }}",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "pista",
+              "fieldValue": "={{ JSON.stringify($json.pista) }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e5a20cfc-51f5-43b7-9e63-1f9260101897",
+      "name": "Pista: armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        1400
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: $('Pista: validar').first().json.pista }];"
+      }
+    },
+    {
+      "id": "5f3d4a1e-10f9-4afb-b85a-af8c89ad74cc",
+      "name": "Responder: pista",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        1400
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    },
+    {
+      "id": "548b35eb-6059-49bc-8c00-c7781f39a11b",
+      "name": "Terminar: mensajes de la sesión",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        700,
+        1700
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "mensajes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $json.chat_id || '00000000-0000-0000-0000-000000000000' }}&session_id=eq.{{ $json.session_id || 'X' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "22e9b03a-f08f-4d0f-9dbb-02f0bc59f55c",
+      "name": "Terminar: armar prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        1700
+      ],
+      "parameters": {
+        "jsCode": "const msgs = $input.all().map(i => i.json).filter(m => m.id && m.texto).sort((a, b) => a.id - b.id);\nconst conversacion = msgs.map(m => `${m.rol === 'ecos' ? 'Ecos' : 'Estudiante'}: ${m.texto}`).join('\\n').slice(-15000);\nconst schema = { type: 'object', additionalProperties: false, required: ['trabajaste', 'reforzar'],\n  properties: { trabajaste: { type: 'array', items: { type: 'string' } }, reforzar: { type: 'array', items: { type: 'string' } } } };\nreturn [{ json: { hay_mensajes: msgs.length > 0, req: { model: 'gpt-5.4-nano', response_format: { type: 'json_schema', json_schema: { name: 'resumen_sesion', strict: true, schema } },\n  messages: [{ role: 'system', content: 'Resume la sesión de estudio de un estudiante de 8vo EGB con su tutor Ecos. Devuelve \"trabajaste\" (1 a 3 temas que trabajó, frases cortas dirigidas al estudiante, sin juzgar) y \"reforzar\" (0 a 2 temas que le conviene reforzar; lista vacía si no hay). Español de Ecuador, sin mencionar notas ni diagnósticos.' },\n    { role: 'user', content: conversacion || '(sin mensajes)' }] } } }];"
+      }
+    },
+    {
+      "id": "0b5b57e6-5cb3-46e2-811a-4bf46dc59d08",
+      "name": "Terminar: ¿hubo mensajes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        1700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "31747904-3f8d-46e0-a11b-ccf47d393dc2",
+              "leftValue": "={{ $json.hay_mensajes }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00f1d854-2e82-4c39-99bf-d318a8aec5b3",
+      "name": "Terminar: GPT resumen (gpt-5.4-nano)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        1600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req) }}",
+        "options": {
+          "timeout": 44000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "Anhx4lRjnaALK6y2",
+          "name": "OpenAi account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "fd9731dc-7118-45e8-9575-112bab72ff13",
+      "name": "Terminar: armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        1700
+      ],
+      "parameters": {
+        "jsCode": "let resumen = { trabajaste: [], reforzar: [] };\ntry { if ($json.choices) resumen = JSON.parse($json.choices[0].message.content); } catch (e) {}\nreturn [{ json: { resumen: { trabajaste: Array.isArray(resumen.trabajaste) ? resumen.trabajaste : [], reforzar: Array.isArray(resumen.reforzar) ? resumen.reforzar : [] } } }];"
+      }
+    },
+    {
+      "id": "6d7682d6-bcdd-462c-9b46-7f0e033ffd07",
+      "name": "Responder: terminar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        1700
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Ecos": {
+      "main": [
+        [
+          {
+            "node": "Normalizar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar": {
+      "main": [
+        [
+          {
+            "node": "Según la acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Según la acción": {
+      "main": [
+        [
+          {
+            "node": "Validar: buscar estudiante",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso: marcar aceptado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Listar: chats del estudiante",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Obtener: chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Borrar: chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar: preparar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pista: mensajes del chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Terminar: mensajes de la sesión",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acción desconocida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción desconocida": {
+      "main": [
+        [
+          {
+            "node": "Responder: error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar: buscar estudiante": {
+      "main": [
+        [
+          {
+            "node": "Validar: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar: armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder: validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso: marcar aceptado": {
+      "main": [
+        [
+          {
+            "node": "Aviso: ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso: ok": {
+      "main": [
+        [
+          {
+            "node": "Responder: aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar: chats del estudiante": {
+      "main": [
+        [
+          {
+            "node": "Listar: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar: armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder: listar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener: chat": {
+      "main": [
+        [
+          {
+            "node": "Obtener: mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener: mensajes": {
+      "main": [
+        [
+          {
+            "node": "Obtener: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener: armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder: obtener",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar: chat": {
+      "main": [
+        [
+          {
+            "node": "Borrar: ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar: ok": {
+      "main": [
+        [
+          {
+            "node": "Responder: borrar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: preparar": {
+      "main": [
+        [
+          {
+            "node": "Enviar: ¿chat nuevo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: ¿chat nuevo?": {
+      "main": [
+        [
+          {
+            "node": "Enviar: crear chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar: chat listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: crear chat": {
+      "main": [
+        [
+          {
+            "node": "Enviar: chat listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: chat listo": {
+      "main": [
+        [
+          {
+            "node": "Enviar: guardar mensaje del estudiante",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: guardar mensaje del estudiante": {
+      "main": [
+        [
+          {
+            "node": "Enviar: historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: historial": {
+      "main": [
+        [
+          {
+            "node": "Enviar: perfil del estudiante",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: perfil del estudiante": {
+      "main": [
+        [
+          {
+            "node": "Enviar: leer planificación (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: leer planificación (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Enviar: leer reglas (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: leer reglas (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Enviar: buscar en el material (RAG)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Enviar: buscar en el material (RAG)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: buscar en el material (RAG)": {
+      "main": [
+        [
+          {
+            "node": "Enviar: armar prompt del tutor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: armar prompt del tutor": {
+      "main": [
+        [
+          {
+            "node": "Enviar: GPT tutor (gpt-5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: GPT tutor (gpt-5.5)": {
+      "main": [
+        [
+          {
+            "node": "Enviar: leer respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: leer respuesta": {
+      "main": [
+        [
+          {
+            "node": "Enviar: guardar respuesta de Ecos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: guardar respuesta de Ecos": {
+      "main": [
+        [
+          {
+            "node": "Enviar: ¿poner título?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: ¿poner título?": {
+      "main": [
+        [
+          {
+            "node": "Enviar: título y fecha del chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar: fecha del chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: título y fecha del chat": {
+      "main": [
+        [
+          {
+            "node": "Enviar: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: fecha del chat": {
+      "main": [
+        [
+          {
+            "node": "Enviar: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar: armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder: enviar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pista: mensajes del chat": {
+      "main": [
+        [
+          {
+            "node": "Pista: leer planificación (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pista: leer planificación (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Pista: armar prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pista: armar prompt": {
+      "main": [
+        [
+          {
+            "node": "Pista: GPT (gpt-5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pista: GPT (gpt-5.5)": {
+      "main": [
+        [
+          {
+            "node": "Pista: validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pista: validar": {
+      "main": [
+        [
+          {
+            "node": "Pista: guardar en el mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pista: guardar en el mensaje": {
+      "main": [
+        [
+          {
+            "node": "Pista: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pista: armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder: pista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terminar: mensajes de la sesión": {
+      "main": [
+        [
+          {
+            "node": "Terminar: armar prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terminar: armar prompt": {
+      "main": [
+        [
+          {
+            "node": "Terminar: ¿hubo mensajes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terminar: ¿hubo mensajes?": {
+      "main": [
+        [
+          {
+            "node": "Terminar: GPT resumen (gpt-5.4-nano)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Terminar: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terminar: GPT resumen (gpt-5.4-nano)": {
+      "main": [
+        [
+          {
+            "node": "Terminar: armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terminar: armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder: terminar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}
