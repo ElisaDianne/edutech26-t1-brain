@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>Ecos · Alerta de {{ $json.tipo_alerta }}: {{ $json.estudiante }}</title>
+<!--
+  PLANTILLA · Correo de alerta de Ecos · Tutor académico
+  Asunto sugerido: Ecos · Alerta de {{ $json.tipo_alerta }}: {{ $json.estudiante }} · {{ $json.destreza_codigo }}
+
+  Campos (nodo de correo de n8n, HTML en modo expresión):
+  docente_nombre, colegio, curso, fecha_hora, tipo_alerta, titular, estudiante, codigo,
+  unidad, destreza, que_observo, promedio, faltas, accion_sugerida,
+  url_confirmar, url_descartar, url_informe, color_tipo (opcional, ver nota abajo)
+  Logo: enlace público de Drive (si Gmail no lo muestra, usar una URL de imagen alojada en la web).
+-->
+<style>
+  body { margin: 0; padding: 0; background-color: #F6F1E4; }
+  table { border-collapse: collapse; }
+  img { border: 0; display: block; }
+  a { text-decoration: none; }
+  @media only screen and (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .stack { display: block !important; width: 100% !important; }
+    .gap { display: none !important; }
+    .btn-cell { display: block !important; width: 100% !important; padding-bottom: 10px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#F6F1E4;">
+
+<!-- Texto de vista previa (oculto) -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F6F1E4;font-size:1px;line-height:1px;">
+  {{ $json.titular }} · Revisa y decide en un clic.
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F6F1E4" style="background-color:#F6F1E4;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+
+      <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+
+        <!-- LOGO -->
+        <tr>
+          <td align="left" class="pad" style="padding:0 8px 16px 8px;">
+            <img src="https://drive.google.com/uc?export=view&id=1exag_ZcA4wEIzhVI_kAB99He5NlO-vX7" alt="Ecos · Tutor académico" width="150" style="width:150px;height:auto;">
+          </td>
+        </tr>
+
+        <!-- TARJETA -->
+        <tr>
+          <td style="background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #DCE6EE;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+              <!-- Banda azul -->
+              <tr>
+                <td class="pad" bgcolor="#083D77" style="background-color:#083D77;padding:22px 32px;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
+                    <tr>
+                      <td bgcolor="#F1F5D8" style="background-color:#F1F5D8;border-radius:999px;padding:5px 14px;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;color:#4A5518;letter-spacing:0.4px;text-transform:uppercase;">
+                        Alerta · {{ $json.tipo_alerta }}
+                      </td>
+                    </tr>
+                  </table>
+                  <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:28px;font-weight:bold;color:#FFFFFF;">
+                    {{ $json.titular }}
+                  </p>
+                  <p style="margin:8px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#BFD6EC;">
+                    {{ $json.curso }} · {{ $json.colegio }} · {{ $json.fecha_hora }}
+                  </p>
+                </td>
+              </tr>
+
+              <!-- Saludo -->
+              <tr>
+                <td class="pad" style="padding:24px 32px 4px 32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1F2A37;">
+                  Hola, {{ $json.docente_nombre }}. Ecos detectó una señal en <b>{{ $json.estudiante }}</b> ({{ $json.codigo }}).
+                </td>
+              </tr>
+
+              <!-- Qué observó Ecos -->
+              <tr>
+                <td class="pad" style="padding:16px 32px 0 32px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td bgcolor="#EAF4FB" style="background-color:#EAF4FB;border-left:4px solid #083D77;border-radius:8px;padding:14px 16px;">
+                        <p style="margin:0 0 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;letter-spacing:0.4px;text-transform:uppercase;color:#083D77;">Qué observó Ecos</p>
+                        <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1F2A37;">{{ $json.que_observo }}</p>
+                        <p style="margin:8px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#5B6B7B;">{{ $json.unidad }} · {{ $json.destreza }}</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Cruce con notas y asistencia -->
+              <tr>
+                <td class="pad" style="padding:16px 32px 0 32px;">
+                  <p style="margin:0 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;letter-spacing:0.4px;text-transform:uppercase;color:#083D77;">Cruce con notas y asistencia</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td class="stack" width="48%" valign="top" style="border:1px solid #DCE6EE;border-radius:8px;padding:12px 14px;">
+                        <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#5B6B7B;">Promedio en la unidad</p>
+                        <p style="margin:2px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:28px;font-weight:bold;color:#1F2A37;">{{ $json.promedio }}</p>
+                      </td>
+                      <td class="gap" width="4%" style="font-size:0;line-height:0;">&nbsp;</td>
+                      <td class="stack" width="48%" valign="top" style="border:1px solid #DCE6EE;border-radius:8px;padding:12px 14px;">
+                        <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#5B6B7B;">Faltas en la unidad</p>
+                        <p style="margin:2px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:28px;font-weight:bold;color:#1F2A37;">{{ $json.faltas }}</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Acción sugerida -->
+              <tr>
+                <td class="pad" style="padding:16px 32px 0 32px;">
+                  <p style="margin:0 0 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;letter-spacing:0.4px;text-transform:uppercase;color:#083D77;">Acción sugerida</p>
+                  <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1F2A37;">{{ $json.accion_sugerida }}</p>
+                </td>
+              </tr>
+
+              <!-- Botones -->
+              <tr>
+                <td class="pad" style="padding:28px 32px 0 32px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td class="btn-cell" width="60%" align="center" style="padding-right:8px;">
+                        <a href="{{ $json.url_confirmar }}" target="_blank" style="display:block;background-color:#083D77;border-radius:10px;padding:14px 12px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;color:#FFFFFF;text-align:center;">
+                          Confirmar y recibir el chat
+                        </a>
+                      </td>
+                      <td class="btn-cell" width="40%" align="center" style="padding-left:8px;">
+                        <a href="{{ $json.url_descartar }}" target="_blank" style="display:block;background-color:#C62828;border-radius:10px;padding:14px 12px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;color:#FFFFFF;text-align:center;">
+                          Descartar
+                        </a>
+                      </td>
+                    </tr>
+                  </table>
+                  <p style="margin:12px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#5B6B7B;text-align:center;">
+                    El chat completo solo se envía si confirmas.
+                  </p>
+                </td>
+              </tr>
+
+              <!-- Pie de la tarjeta -->
+              <tr>
+                <td class="pad" style="padding:24px 32px 28px 32px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #DCE6EE;">
+                    <tr>
+                      <td style="padding-top:16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:19px;color:#5B6B7B;">
+                        <a href="{{ $json.url_informe }}" target="_blank" style="color:#083D77;font-weight:bold;text-decoration:underline;">Abrir el informe en Google Sheets</a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+            </table>
+          </td>
+        </tr>
+
+        <!-- PIE -->
+        <tr>
+          <td class="pad" align="center" style="padding:18px 24px 0 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#6B7785;">
+            Ecos escucha las dificultades de tus estudiantes y te las transmite como señales, sin que tengas que leer sus chats.<br>
+            Ecos · Tutor académico, un producto de Brain.
+          </td>
+        </tr>
+
+      </table>
+
+    </td>
+  </tr>
+</table>
+
+</body>
+</html>
