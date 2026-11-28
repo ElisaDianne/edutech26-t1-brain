@@ -1,0 +1,234 @@
+{
+  "name": "Ecos · 1 · Cargar material del Drive en Supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 10,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1PScMvKFYJ5uTLlstyTRlpRfyVIOjr0me",
+          "mode": "list",
+          "cachedResultName": "Input RAG",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1PScMvKFYJ5uTLlstyTRlpRfyVIOjr0me"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "=application/pdf"
+        }
+      },
+      "id": "a1",
+      "name": "Drive: archivo nuevo en la carpeta",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "me5LrX3RS0VFQklk",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "a2",
+      "name": "Descargar PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "me5LrX3RS0VFQklk",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "a3",
+      "name": "Guardar en Supabase (documents)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1,
+      "position": [
+        512,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "a4",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1,
+      "position": [
+        432,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "Anhx4lRjnaALK6y2",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "pdfLoader",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "materia",
+                "value": "Matemática 8vo EGB"
+              },
+              {
+                "name": "fuente",
+                "value": "Texto del Ministerio de Educación del Ecuador"
+              },
+              {
+                "name": "archivo",
+                "value": "={{ $('Drive: archivo nuevo en la carpeta').item.json.name }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a5",
+      "name": "Leer PDF + etiquetas",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        640,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "id": "a6",
+      "name": "Dividir en fragmentos",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        720,
+        432
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Drive: archivo nuevo en la carpeta": {
+      "main": [
+        [
+          {
+            "node": "Descargar PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Supabase (documents)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Guardar en Supabase (documents)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer PDF + etiquetas": {
+      "ai_document": [
+        [
+          {
+            "node": "Guardar en Supabase (documents)",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dividir en fragmentos": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Leer PDF + etiquetas",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "c976fef9-0836-4e69-b1a3-48dd8f576a35",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "abc548e4ef70ecd62b40bc4ade558370008250fee81c6810dcdf664677012a7b"
+  },
+  "id": "3TM7T8NUa2mdsdSG",
+  "tags": []
+}
