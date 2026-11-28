@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -32,11 +33,9 @@ export function ReadingSettingsDialog({
 }: ReadingSettingsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-xl border-ecos-bubble-border bg-card p-6">
+      <DialogContent className="max-h-[85dvh] max-w-md overflow-y-auto rounded-xl border-ecos-bubble-border bg-card p-6">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-primary">
-            Ajustes de lectura
-          </DialogTitle>
+          <DialogTitle className="text-xl font-semibold text-primary">Configuración</DialogTitle>
           <DialogDescription className="text-base text-muted-foreground">
             Adapta cómo se ve el texto en este equipo. Se aplica al instante.
           </DialogDescription>
@@ -44,14 +43,37 @@ export function ReadingSettingsDialog({
 
         <div className="mt-2 space-y-5">
           <fieldset className="space-y-2">
-            <legend className="text-base font-medium text-foreground">
-              Tamaño de texto
-            </legend>
+            <legend className="text-base font-medium">Tema</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { value: "claro", label: "Claro" },
+                  { value: "oscuro", label: "Oscuro" },
+                  { value: "sistema", label: "Según el sistema" },
+                ] as const
+              ).map((option) => (
+                <Button
+                  key={option.value}
+                  variant={settings.theme === option.value ? "default" : "outline"}
+                  size="ecos"
+                  className="min-h-11 px-2 py-2"
+                  aria-pressed={settings.theme === option.value}
+                  onClick={() => onUpdate({ theme: option.value })}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="space-y-2">
+            <legend className="text-base font-medium text-foreground">Tamaño de texto</legend>
             <div className="grid grid-cols-3 gap-2">
               {TEXT_SIZE_OPTIONS.map((opt) => {
                 const selected = settings.textSize === opt.value;
                 return (
-                  <button
+                  <Button
+                    variant="ecos"
+                    size="ecos"
                     key={opt.value}
                     type="button"
                     aria-pressed={selected}
@@ -63,7 +85,7 @@ export function ReadingSettingsDialog({
                     }`}
                   >
                     {opt.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -82,7 +104,10 @@ export function ReadingSettingsDialog({
             </div>
 
             <div className="flex min-h-11 items-center justify-between gap-4">
-              <Label htmlFor="reading-wide-spacing" className="cursor-pointer text-base font-medium">
+              <Label
+                htmlFor="reading-wide-spacing"
+                className="cursor-pointer text-base font-medium"
+              >
                 Más espacio entre líneas
               </Label>
               <Switch
@@ -93,7 +118,10 @@ export function ReadingSettingsDialog({
             </div>
 
             <div className="flex min-h-11 items-center justify-between gap-4">
-              <Label htmlFor="reading-high-contrast" className="cursor-pointer text-base font-medium">
+              <Label
+                htmlFor="reading-high-contrast"
+                className="cursor-pointer text-base font-medium"
+              >
                 Alto contraste
               </Label>
               <Switch
@@ -104,7 +132,10 @@ export function ReadingSettingsDialog({
             </div>
 
             <div className="flex min-h-11 items-center justify-between gap-4">
-              <Label htmlFor="reading-reduce-motion" className="cursor-pointer text-base font-medium">
+              <Label
+                htmlFor="reading-reduce-motion"
+                className="cursor-pointer text-base font-medium"
+              >
                 Reducir animaciones
               </Label>
               <Switch
@@ -116,13 +147,15 @@ export function ReadingSettingsDialog({
           </div>
 
           <div className="flex justify-end border-t border-border pt-4">
-            <button
+            <Button
+              variant="ecos"
+              size="ecos"
               type="button"
               onClick={onReset}
               className="min-h-11 rounded-xl border border-control-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary"
             >
               Restablecer ajustes
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>

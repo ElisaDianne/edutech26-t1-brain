@@ -8,20 +8,31 @@ import type {
   SessionSummary,
   StudentInfo,
   SubjectInfo,
+  StudentSubject,
 } from "./types";
 
 export const DEMO_STUDENT: StudentInfo = {
   codigo: "EST-001",
-  nombre: "Estudiante de prueba",
-  curso: "8vo EGB",
+  nombre: "Diego Guerrero Delgado",
+  curso: "8vo grado",
   paralelo: "A",
+  colegio: "Colegio Gotitas del Saber",
 };
 
 export const DEMO_SUBJECT: SubjectInfo = {
   id: "matematica-8vo",
   nombre: "Matemática",
-  curso: "8vo EGB",
+  curso: "8vo grado",
 };
+
+export const DEMO_SUBJECTS: StudentSubject[] = [
+  { id: "ingles-8vo", nombre: "Inglés" },
+  { id: "lengua-8vo", nombre: "Lengua" },
+  { id: "matematica-8vo", nombre: "Matemática" },
+  { id: "ciencias-naturales-8vo", nombre: "Ciencias Naturales" },
+  { id: "estudios-sociales-8vo", nombre: "Estudios Sociales" },
+  { id: "cultura-arte-8vo", nombre: "Cultura y Arte" },
+];
 
 const now = Date.now();
 const isoAgo = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
@@ -29,18 +40,19 @@ const isoAgo = (hours: number) => new Date(now - hours * 3_600_000).toISOString(
 export const DEMO_GRAPHICS: Record<string, GraficoContent> = {
   recta_numerica: {
     grafico: "recta_numerica",
-    titulo: "Suma de enteros en la recta numérica: -5 + 8",
+    titulo: "Signos de los números enteros",
     descripcion:
-      "Recta numérica de -6 a 6 con paso 1. Empieza en el punto -5 y hace un salto de +8 unidades hacia la derecha hasta llegar a 3.",
+      "Recta numérica de -6 a 6. Los negativos están a la izquierda del cero; los positivos, a la derecha. Observa -2, 0 y 2.",
     datos: {
       min: -6,
       max: 6,
       paso: 1,
       puntos: [
-        { valor: -5, etiqueta: "-5" },
-        { valor: 3, etiqueta: "3" },
+        { valor: -2, etiqueta: "-2" },
+        { valor: 0, etiqueta: "0" },
+        { valor: 2, etiqueta: "2" },
       ],
-      saltos: [{ desde: -5, hasta: 3, etiqueta: "+8" }],
+      saltos: [],
     },
   },
   barras_fraccion: {
@@ -183,242 +195,145 @@ export const DEMO_GRAPHICS: Record<string, GraficoContent> = {
   },
 };
 
-const GRAPHIC_KEYS = Object.keys(DEMO_GRAPHICS);
-
 export function createInitialDemoChats(): {
   list: ChatSummary[];
   messagesByChat: Record<string, ChatMessage[]>;
 } {
   const list: ChatSummary[] = [
     {
-      chat_id: "demo-chat-enteros",
-      titulo: "Repaso · Suma de números enteros",
+      chat_id: "demo-potencias",
+      titulo: "Potencias de números enteros",
       modo: "repaso",
+      materias: ["matematica-8vo"],
       actualizado_en: isoAgo(1),
     },
     {
-      chat_id: "demo-chat-fracciones",
-      titulo: "Estudio · Fracciones equivalentes",
+      chat_id: "demo-ecuaciones",
+      titulo: "Ecuaciones con números enteros",
       modo: "estudio",
+      materias: ["matematica-8vo"],
       actualizado_en: isoAgo(26),
     },
     {
-      chat_id: "demo-chat-pitagoras",
-      titulo: "Actividad · Teorema de Pitágoras",
+      chat_id: "demo-frecuencias",
+      titulo: "Tabla de frecuencias del curso",
       modo: "actividad",
-      actualizado_en: isoAgo(120),
+      materias: ["matematica-8vo", "estudios-sociales-8vo"],
+      actualizado_en: isoAgo(48),
+    },
+    {
+      chat_id: "demo-general",
+      titulo: "Dudas de la semana",
+      modo: "general",
+      materias: ["matematica-8vo"],
+      actualizado_en: isoAgo(72),
     },
   ];
-
-  const messagesByChat: Record<string, ChatMessage[]> = {
-    "demo-chat-enteros": [
+  const prompts = [
+    "¿Cómo sé el signo de $(-2)^3$?",
+    "¿Cómo empiezo con $2x + 3 = 11$?",
+    "¿Cómo organizo las frecuencias del curso?",
+    "Quiero repasar potencias y raíces.",
+  ];
+  const messagesByChat: Record<string, ChatMessage[]> = {};
+  list.forEach((chat, index) => {
+    const text = prompts[index] ?? prompts[0] ?? "Quiero repasar potencias.";
+    const reply = buildDemoReply(text, chat.modo);
+    const graphic =
+      DEMO_GRAPHICS[
+        index === 1 ? "balanza" : index === 2 ? "grafico_estadistico" : "recta_numerica"
+      ];
+    messagesByChat[chat.chat_id] = [
+      { id: `${chat.chat_id}-student`, rol: "estudiante", texto: text, fecha: chat.actualizado_en },
       {
-        id: "m-e-1",
+        id: `${chat.chat_id}-ecos`,
         rol: "ecos",
-        texto:
-          "¡Hola! ¿Qué tema quieres practicar? Te propongo ejercicios y vemos juntos dónde te trabas.",
-        fecha: isoAgo(2),
-      },
-      {
-        id: "m-e-2",
-        rol: "estudiante",
-        texto: "Me confundo cuando sumo un negativo con un positivo, como $-5 + 8$.",
-        fecha: isoAgo(1.5),
-      },
-      {
-        id: "m-e-3",
-        rol: "ecos",
-        texto:
-          "Muy buena pregunta. Imagina que estás parado en el $-5$ de la recta numérica.\n\n**¿Hacia qué lado de la recta te mueves cuando sumas un número positivo?**",
+        texto: reply.texto,
         pistas_disponibles: true,
-        fecha: isoAgo(1),
+        fecha: chat.actualizado_en,
+        ...(graphic ? { pista: { tipo: "grafico" as const, contenido: graphic } } : {}),
       },
-    ],
-    "demo-chat-fracciones": [
-      {
-        id: "m-f-1",
-        rol: "ecos",
-        texto:
-          "¡Hola! ¿Qué tema quieres entender hoy? Si tienes una prueba, cuéntame cuándo es y qué temas entran.",
-        fecha: isoAgo(27),
-      },
-      {
-        id: "m-f-2",
-        rol: "estudiante",
-        texto: "Quiero saber por qué $\\frac{1}{2}$ es igual a $\\frac{2}{4}$ y $\\frac{4}{8}$.",
-        fecha: isoAgo(26.5),
-      },
-      {
-        id: "m-f-3",
-        rol: "ecos",
-        texto:
-          "Fíjate en el numerador y el denominador de $\\frac{1}{2}$ y $\\frac{2}{4}$.\n\n¿Por qué número tendrías que multiplicar tanto el $1$ como el $2$ para obtener $\\frac{2}{4}$?",
-        pistas_disponibles: true,
-        pista: {
-          tipo: "grafico",
-          contenido: DEMO_GRAPHICS["barras_fraccion"]!,
-        },
-        fecha: isoAgo(26),
-      },
-    ],
-    "demo-chat-pitagoras": [
-      {
-        id: "m-p-1",
-        rol: "ecos",
-        texto:
-          "¡Hola! Cuéntame qué te pidió tu profe (puedes pegar la consigna) y en qué parte vas. Así te guío paso a paso.",
-        fecha: isoAgo(121),
-      },
-      {
-        id: "m-p-2",
-        rol: "estudiante",
-        texto:
-          "Debo hallar la hipotenusa de un triángulo rectángulo con catetos de $3\\text{ cm}$ y $4\\text{ cm}$.",
-        fecha: isoAgo(120.5),
-      },
-      {
-        id: "m-p-3",
-        rol: "ecos",
-        texto:
-          "Empecemos recordando la relación del Teorema de Pitágoras: $a^2 + b^2 = c^2$.\n\nSi los catetos son $a = 3$ y $b = 4$, ¿cuánto valen $3^2$ y $4^2$ por separado?",
-        pistas_disponibles: true,
-        pista: {
-          tipo: "grafico",
-          contenido: DEMO_GRAPHICS["figura_geometrica"]!,
-        },
-        fecha: isoAgo(120),
-      },
-    ],
-  };
-
+    ];
+  });
   return { list, messagesByChat };
 }
 
-export function buildDemoReply(message: string, modo: ChatMode): {
-  texto: string;
-  pistas_disponibles: boolean;
-  tituloSugerido: string;
-} {
+export function buildDemoReply(
+  message: string,
+  modo: ChatMode,
+): { texto: string; pistas_disponibles: boolean; tituloSugerido: string } {
   const lower = message.toLowerCase();
-  if (lower.includes("-5") || lower.includes("entero") || lower.includes("negativ")) {
+  if (/frecuenc|tabla|estadíst|estadist/.test(lower))
     return {
       texto:
-        "Buen punto. En la recta numérica, los números negativos están a la izquierda del $0$ y los positivos a la derecha.\n\n**¿Hacia qué lado de la recta te mueves cuando sumas un número positivo?** Si avanzas $8$ pasos desde $-5$, ¿en qué número caes?",
+        "Primero cuenta cuántas veces aparece cada dato. Esa cantidad es su **frecuencia**.\n\n¿Qué categorías necesitas en tu tabla? ¿Cómo comprobarías que la suma de las frecuencias corresponde a todos los estudiantes?",
       pistas_disponibles: true,
-      tituloSugerido: "Suma de números enteros",
+      tituloSugerido: "Tabla de frecuencias del curso",
     };
-  }
-  if (lower.includes("fracc") || lower.includes("/")) {
+  if (/ecuaci|inecuaci|[=<>]|\bx\b/.test(lower))
     return {
       texto:
-        "Para comparar o sumar fracciones, primero revisa si tienen el mismo denominador.\n\nEn tu ejercicio, ¿cuál sería un denominador común que sirva para ambas fracciones?",
+        "Piensa en la ecuación como una **balanza**: debes hacer lo mismo en ambos lados.\n\nEn $2x + 3 = 11$, ¿qué operación te ayudaría a quitar el $+3$ sin perder el equilibrio? Si fuera una inecuación, ¿qué cambiaría al multiplicar por un negativo?",
       pistas_disponibles: true,
-      tituloSugerido: "Fracciones y racionales",
+      tituloSugerido: "Ecuaciones con números enteros",
     };
-  }
-  if (lower.includes("ecuaci") || lower.includes("x") || lower.includes("=")) {
+  if (/raíz|raiz|radic|sqrt|√/.test(lower))
     return {
       texto:
-        "Piensa en la ecuación como una balanza en equilibrio: lo que haces en un lado, también lo haces en el otro.\n\n¿Qué término te conviene quitar primero para dejar sola la $x$?",
+        "Una raíz deshace una potencia. Para pensar en $\\sqrt{36}$, busca un número que multiplicado por sí mismo dé $36$.\n\n¿Qué números probarías primero? ¿Qué diferencia hay entre una raíz cuadrada y una cúbica?",
       pistas_disponibles: true,
-      tituloSugerido: "Ecuaciones de primer grado",
+      tituloSugerido: "Radicación con enteros",
     };
-  }
-  if (lower.includes("pitágoras") || lower.includes("pitagoras") || lower.includes("triángulo") || lower.includes("triangulo")) {
-    return {
-      texto:
-        "Recuerda que la hipotenusa siempre es el lado opuesto al ángulo de $90^\\circ$.\n\nCon la fórmula $a^2 + b^2 = c^2$, ¿qué operación haces después de sumar los cuadrados de los catetos?",
-      pistas_disponibles: true,
-      tituloSugerido: "Teorema de Pitágoras",
-    };
-  }
-  if (lower.includes("conjunto") || lower.includes("venn") || lower.includes("∩") || lower.includes("∪")) {
-    return {
-      texto:
-        "Revisemos los elementos de cada conjunto.\n\nSi buscas la intersección ($A \\cap B$), ¿estás buscando los elementos que se repiten en ambos o todos juntos?",
-      pistas_disponibles: true,
-      tituloSugerido: "Operaciones entre conjuntos",
-    };
-  }
-  if (lower.includes("plano") || lower.includes("funci") || lower.includes("par ordenado")) {
-    return {
-      texto:
-        "En un par ordenado $(x, y)$, el primer número se ubica en el eje horizontal y el segundo en el vertical.\n\nSi $x = 2$ en $y = 2x - 1$, ¿qué valor obtienes para $y$?",
-      pistas_disponibles: true,
-      tituloSugerido: "Plano cartesiano y funciones",
-    };
-  }
-
-  const prefixMap: Record<ChatMode, string> = {
-    estudio: "Estudio",
-    actividad: "Actividad",
-    repaso: "Repaso",
-    ponerse_al_dia: "Al día",
-  };
   return {
     texto:
-      "Gracias por contarme. Vamos paso a paso sin apresurarnos.\n\n¿Qué parte de este ejercicio ya lograste hacer o qué dato reconoces primero en el enunciado?",
+      "Vamos a escribir $(-2)^3$ como $(-2) \\times (-2) \\times (-2)$.\n\n**¿Qué pasa con el signo cuando multiplicas un número negativo un número impar de veces?** Empieza con los dos primeros factores: ¿qué signo obtienes? ¿Y al multiplicar por el tercero?",
     pistas_disponibles: true,
-    tituloSugerido: `${prefixMap[modo]} · Matemática 8vo`,
+    tituloSugerido: modo === "general" ? "Dudas de la semana" : "Potencias de números enteros",
   };
 }
 
-let demoGraphicCursor = 0;
-
 export function buildDemoHint(tipo: HintType, chatId: string): HintPayload {
-  if (tipo === "paso_a_paso") {
+  if (tipo === "paso_a_paso")
     return {
-      tipo: "paso_a_paso",
+      tipo,
       contenido: {
         tarjetas: [
           {
-            titulo: "1. Ubica el punto de partida",
-            texto: "Encuentra el primer número en la recta numérica. Por ejemplo, $-5$ está cinco lugares a la izquierda del $0$.",
+            titulo: "1. Identifica base y exponente",
+            texto: "En $(-2)^3$, la base es $-2$. ¿Cuántas veces debes multiplicarla por sí misma?",
           },
           {
-            titulo: "2. Revisa el signo del segundo número",
-            texto: "Si sumas un número **positivo** ($+8$), te mueves hacia la **derecha**. Si sumas un negativo, te mueves hacia la **izquierda**.",
+            titulo: "2. Agrupa dos factores",
+            texto:
+              "Multiplica primero $(-2) \\times (-2)$. ¿Qué signo tiene el producto de dos negativos?",
           },
           {
-            titulo: "3. Cuenta cuántos pasos faltan hasta el 0",
-            texto: "Desde $-5$ hasta $0$ usas $5$ pasos. ¿Cuántos de los $8$ pasos te sobran todavía hacia la derecha?",
+            titulo: "3. Revisa el factor restante",
+            texto:
+              "Ahora queda un factor negativo más. ¿Cómo cambia el signo del producto? Comprueba si el exponente es par o impar.",
           },
         ],
       },
     };
-  }
-
-  if (tipo === "ejemplo") {
+  if (tipo === "ejemplo")
     return {
-      tipo: "ejemplo",
+      tipo,
       contenido: {
         texto:
-          "Probemos con otros números: **$-3 + 7$**\n\n1. Empiezas en $-3$ en la recta numérica.\n2. Como sumas $+7$ (positivo), avanzas $7$ lugares a la derecha.\n3. Con $3$ lugares llegas a $0$, y los $4$ que quedan te llevan a **$+4$**.\n\nAhora aplica esa misma idea a tu ejercicio.",
-        grafico: DEMO_GRAPHICS["recta_numerica"]!,
+          "Con otros datos: $(-3)^2 = (-3) \\times (-3)$. Hay **dos** factores negativos, por eso el producto es positivo. ¿Qué pasaría si añadieras un tercer factor negativo?",
       },
     };
-  }
-
-  // tipo === "grafico"
-  if (chatId === "demo-chat-enteros") {
-    return { tipo: "grafico", contenido: DEMO_GRAPHICS["recta_numerica"]! };
-  }
-  if (chatId === "demo-chat-fracciones") {
-    return { tipo: "grafico", contenido: DEMO_GRAPHICS["barras_fraccion"]! };
-  }
-  if (chatId === "demo-chat-pitagoras") {
-    return { tipo: "grafico", contenido: DEMO_GRAPHICS["figura_geometrica"]! };
-  }
-
-  const key = GRAPHIC_KEYS[demoGraphicCursor % GRAPHIC_KEYS.length] ?? "recta_numerica";
-  demoGraphicCursor += 1;
-  return {
-    tipo: "grafico",
-    contenido: DEMO_GRAPHICS[key]!,
-  };
+  const key = chatId.includes("ecuacion")
+    ? "balanza"
+    : chatId.includes("frecuencia")
+      ? "grafico_estadistico"
+      : "recta_numerica";
+  const graphic = DEMO_GRAPHICS[key];
+  if (!graphic) return { tipo: "ejemplo", contenido: { texto: "Revisa el signo de cada factor." } };
+  return { tipo: "grafico", contenido: graphic };
 }
 
 export const DEMO_SESSION_SUMMARY: SessionSummary = {
-  trabajaste: ["Suma de números enteros con la recta numérica"],
-  reforzar: ["Signos al sumar números negativos"],
+  trabajaste: ["Potencias de números enteros con base negativa"],
+  reforzar: ["El signo cuando el exponente es impar"],
 };

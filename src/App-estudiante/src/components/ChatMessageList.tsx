@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { memo, useEffect, useRef } from "react";
 import { AlertCircle, BookOpen, ChartBar, Layers, Loader2, RotateCcw } from "lucide-react";
 import iconAsset from "@/assets/ecos-icono.png.asset.json";
@@ -29,9 +30,10 @@ const MessageBubble = memo(function MessageBubble({
       <div className="flex justify-end">
         <article
           aria-label="Tu mensaje"
-          className="ecos-bubble-text max-w-[85%] rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-2xs sm:max-w-[78%]"
+          className="ecos-bubble-text max-w-[85%] rounded-xl bg-card px-4 py-3 text-card-foreground shadow-2xs sm:max-w-[78%]"
         >
           <MathText content={message.texto} />
+          {message.archivos?.map((name) => <p key={name} className="mt-2 break-all rounded-lg bg-secondary px-3 py-2 text-sm">📎 {name}</p>)}
         </article>
       </div>
     );
@@ -49,7 +51,7 @@ const MessageBubble = memo(function MessageBubble({
       <div className="min-w-0 flex-1 space-y-2.5">
         <article
           aria-label="Respuesta de Ecos"
-          className="ecos-bubble-text rounded-xl border border-ecos-bubble-border bg-card px-4 py-3.5 text-foreground shadow-2xs"
+          className="ecos-bubble-text rounded-xl bg-secondary px-4 py-3.5 text-foreground shadow-2xs"
         >
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Ecos</p>
           <MathText content={message.texto} />
@@ -60,7 +62,7 @@ const MessageBubble = memo(function MessageBubble({
         </article>
 
         {message.pistas_disponibles && canRequestHints && (
-          <div className="rounded-xl border border-ecos-bubble-border bg-card/80 p-3">
+          <div className="p-1">
             <p className="text-sm font-semibold text-foreground">¿Quieres una pista?</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {(
@@ -73,7 +75,7 @@ const MessageBubble = memo(function MessageBubble({
                 const key = `${message.id}:${tipo}`;
                 const isLoading = loadingHintKey === key;
                 return (
-                  <button
+                  <Button variant="ecos" size="ecos"
                     key={tipo}
                     type="button"
                     disabled={loadingHintKey !== null}
@@ -86,7 +88,7 @@ const MessageBubble = memo(function MessageBubble({
                       <Icon className="size-4 text-primary" aria-hidden="true" />
                     )}
                     <span>{label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -126,7 +128,7 @@ export const ChatMessageList = memo(function ChatMessageList({
     requestAnimationFrame(() => {
       bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
     });
-  }, [messages.length, isThinking, sendError]);
+  }, [messages, isThinking, sendError]);
 
   return (
     <div
@@ -176,14 +178,14 @@ export const ChatMessageList = memo(function ChatMessageList({
             <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
             <span>{sendError}</span>
           </div>
-          <button
+          <Button variant="ecos" size="ecos"
             type="button"
             onClick={onRetrySend}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-control-border bg-card px-3.5 py-2 text-sm font-medium text-foreground hover:bg-secondary"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
             <span>Reintentar</span>
-          </button>
+          </Button>
         </div>
       )}
 

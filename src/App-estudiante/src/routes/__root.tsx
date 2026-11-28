@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import principalFont from "@/assets/ecos-inter-latin.woff2.asset.json";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -79,12 +80,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Ecos te acompaña para aprender Matemática por tu cuenta, paso a paso y sin darte las respuestas.",
+          "Ecos te acompaña para aprender con tus materias del colegio, paso a paso y sin darte las respuestas.",
       },
       { property: "og:title", content: "Ecos · Tutor académico" },
       {
         property: "og:description",
-        content: "Tu acompañante para aprender Matemática por tu cuenta.",
+        content: "Tu acompañante para aprender por tu cuenta.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -95,6 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "preload", href: principalFont.url, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
   shellComponent: RootShell,

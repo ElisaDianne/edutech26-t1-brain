@@ -8,6 +8,7 @@ function getDefaultSettings(): ReadingSettings {
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   return {
+    theme: "sistema",
     textSize: "normal",
     easyFont: false,
     wideLineSpacing: false,
@@ -25,6 +26,10 @@ function readStoredSettings(): ReadingSettings {
     const parsed = JSON.parse(raw) as Partial<ReadingSettings>;
     const validSizes: TextSizeOption[] = ["normal", "grande", "muy_grande"];
     return {
+      theme:
+        parsed.theme === "claro" || parsed.theme === "oscuro" || parsed.theme === "sistema"
+          ? parsed.theme
+          : fallback.theme,
       textSize: validSizes.includes(parsed.textSize as TextSizeOption)
         ? (parsed.textSize as TextSizeOption)
         : fallback.textSize,
@@ -69,6 +74,11 @@ function applySettingsToDocument(settings: ReadingSettings): void {
   root.style.setProperty("--ecos-font-size", chosen.base);
   root.style.setProperty("--ecos-bubble-size", chosen.bubble);
 
+  root.classList.toggle(
+    "dark",
+    settings.theme === "oscuro" ||
+      (settings.theme === "sistema" && window.matchMedia("(prefers-color-scheme: dark)").matches),
+  );
   root.classList.toggle("reading-font-easy", settings.easyFont);
   root.classList.toggle("reading-spacing-wide", settings.wideLineSpacing);
   root.classList.toggle("high-contrast", settings.highContrast);
@@ -87,6 +97,13 @@ export function useReadingSettings() {
     setSettings(loaded);
     applySettingsToDocument(loaded);
   }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => applySettingsToDocument(settings);
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [settings]);
 
   const updateSettings = useCallback((patch: Partial<ReadingSettings>) => {
     setSettings((prev) => {

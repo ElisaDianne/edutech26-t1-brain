@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type ChatMode = "estudio" | "actividad" | "repaso" | "ponerse_al_dia";
+export type ChatMode = "general" | "estudio" | "actividad" | "repaso" | "ponerse_al_dia";
 
 export const CHAT_MODE_META: Record<
   ChatMode,
@@ -12,8 +12,15 @@ export const CHAT_MODE_META: Record<
     placeholder: string;
   }
 > = {
+  general: {
+    label: "General",
+    cardTitle: "General",
+    cardDescription: "",
+    welcomeMessage: "",
+    placeholder: "Pregunta a Ecos Tutor",
+  },
   estudio: {
-    label: "Estudiar un tema",
+    label: "Estudiar",
     cardTitle: "Estudiar un tema",
     cardDescription: "Entiende un tema o prepárate para una prueba.",
     welcomeMessage:
@@ -21,7 +28,7 @@ export const CHAT_MODE_META: Record<
     placeholder: "¿Qué tema quieres entender?",
   },
   actividad: {
-    label: "Hacer una actividad o proyecto",
+    label: "Hacer actividad o proyecto",
     cardTitle: "Hacer una actividad o proyecto",
     cardDescription: "Avanza en una tarea o proyecto con guía paso a paso.",
     welcomeMessage:
@@ -46,13 +53,25 @@ export const CHAT_MODE_META: Record<
   },
 };
 
-export const chatModeSchema = z.enum(["estudio", "actividad", "repaso", "ponerse_al_dia"]);
+export const chatModeSchema = z.enum([
+  "general",
+  "estudio",
+  "actividad",
+  "repaso",
+  "ponerse_al_dia",
+]);
 
 export interface StudentInfo {
   codigo: string;
   nombre: string;
   curso: string;
   paralelo: string;
+  colegio?: string;
+}
+
+export interface StudentSubject {
+  id: string;
+  nombre: string;
 }
 
 export interface SubjectInfo {
@@ -66,6 +85,7 @@ export interface ChatSummary {
   titulo: string;
   modo: ChatMode;
   actualizado_en: string;
+  materias: string[];
 }
 
 export type HintType = "paso_a_paso" | "grafico" | "ejemplo";
@@ -193,6 +213,7 @@ export interface ChatMessage {
   pista?: HintPayload;
   pistas?: HintPayload[];
   fecha: string;
+  archivos?: string[];
 }
 
 export interface SessionSummary {
@@ -210,6 +231,7 @@ export interface ReadingSettings {
   wideLineSpacing: boolean;
   highContrast: boolean;
   reduceMotion: boolean;
+  theme: "claro" | "oscuro" | "sistema";
 }
 
 // Zod schemas for validating n8n responses at runtime
@@ -220,7 +242,8 @@ export const validateStudentResponseSchema = z.object({
       codigo: z.string(),
       nombre: z.string(),
       curso: z.string(),
-      paralelo: z.string(),
+      paralelo: z.string().default(""),
+      colegio: z.string().optional(),
     })
     .optional(),
   materia: z
@@ -230,6 +253,7 @@ export const validateStudentResponseSchema = z.object({
       curso: z.string(),
     })
     .optional(),
+  materias: z.array(z.object({ id: z.string().min(1), nombre: z.string().min(1) })).optional(),
   aviso_aceptado: z.boolean().optional(),
   error: z.string().optional(),
 });
@@ -245,6 +269,7 @@ export const listChatsResponseSchema = z.object({
       titulo: z.string(),
       modo: chatModeSchema,
       actualizado_en: z.string(),
+      materias: z.array(z.string()).default(["matematica-8vo"]),
     }),
   ),
 });
@@ -285,10 +310,12 @@ export const getChatResponseSchema = z.object({
   chat_id: z.string(),
   titulo: z.string(),
   modo: chatModeSchema,
+  materias: z.array(z.string()).default(["matematica-8vo"]),
   mensajes: z.array(
     z.object({
       rol: z.enum(["estudiante", "ecos"]),
       texto: z.string(),
+      archivos: z.array(z.string()).optional(),
       pistas_disponibles: z.boolean().optional(),
       pista: hintPayloadSchema.optional(),
       fecha: z.string(),

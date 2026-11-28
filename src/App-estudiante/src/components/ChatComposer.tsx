@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {
   lazy,
   Suspense,
@@ -7,20 +8,36 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { Send, Sigma } from "lucide-react";
+import { Send, Sigma, Plus, FileUp, BookOpen, X } from "lucide-react";
 import { KatexFormula } from "@/components/MathText";
+import { friendlyMathToLatex, hasMathExpression, type MathSymbolItem } from "@/lib/mathUtils";
+
 import {
-  friendlyMathToLatex,
-  hasMathExpression,
-  type MathSymbolItem,
-} from "@/lib/mathUtils";
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+} from "@/components/ui/dropdown-menu";
+import { CHAT_MODE_META, type ChatMode, type StudentSubject } from "@/lib/types";
+import { isPreviewFileAllowed } from "@/lib/chatRules";
 
 const MathSymbolBar = lazy(() => import("./MathSymbolBar"));
 
 interface ChatComposerProps {
   value: string;
   onChange: (next: string) => void;
-  placeholder: string;
+  mode: ChatMode;
+  modeLocked: boolean;
+  onModeChange: (mode: ChatMode) => void;
+  subjects: StudentSubject[];
+  selectedSubjects: string[];
+  onSubjectsChange: (ids: string[]) => void;
+  attachments: string[];
+  onAttachmentsChange: (names: string[]) => void;
   disabled: boolean;
   isOnline: boolean;
   onSend: () => void;
@@ -30,12 +47,21 @@ interface ChatComposerProps {
 export function ChatComposer({
   value,
   onChange,
-  placeholder,
+  mode,
+  modeLocked,
+  onModeChange,
+  subjects,
+  selectedSubjects,
+  onSubjectsChange,
+  attachments,
+  onAttachmentsChange,
   disabled,
   isOnline,
   onSend,
   focusTrigger,
 }: ChatComposerProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [symbolsOpen, setSymbolsOpen] = useState(false);
   const [debouncedPreviewLatex, setDebouncedPreviewLatex] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -76,115 +102,221 @@ export function ChatComposer({
       }
       const start = el.selectionStart ?? value.length;
       const end = el.selectionEnd ?? value.length;
-      const next = value.slice(0, start) + item.insert + value.slice(end);
-      const cursorPos = start + item.cursorOffset;
-      onChange(next);
+      onChange(value.slice(0, start) + item.insert + value.slice(end));
+      const cursor = start + item.cursorOffset;
       requestAnimationFrame(() => {
         el.focus();
-        el.setSelectionRange(cursorPos, cursorPos);
+        el.setSelectionRange(cursor, cursor);
       });
     },
     [onChange, value],
   );
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== "Enter") return;
-    const isTouchPrimary =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(pointer: coarse)").matches;
-    if (isTouchPrimary) {
-      // En pantallas táctiles, Enter hace salto de línea y se envía con el botón
-      return;
-    }
-    if (!e.shiftKey) {
-      e.preventDefault();
-      if (!disabled && isOnline && value.trim().length > 0) {
-        onSend();
-      }
-    }
+  const canSend = !disabled && isOnline && value.trim().length > 0;
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    event.preventDefault();
+    if (canSend) onSend();
   };
 
-  const canSend = !disabled && isOnline && value.trim().length > 0;
-
   return (
-    <div
-      className="shrink-0 border-t border-ecos-bubble-border bg-card/95 px-3 pt-2.5 backdrop-blur-xs sm:px-6"
-      style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}
-    >
-      <div className="mx-auto w-full max-w-[760px] space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            aria-expanded={symbolsOpen}
-            onClick={() => setSymbolsOpen((open) => !open)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
-              symbolsOpen
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-control-border bg-background text-foreground hover:bg-secondary"
-            }`}
-          >
-            <Sigma className="size-4" aria-hidden="true" />
-            <span>Símbolos</span>
-          </button>
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            Enter envía · Shift+Enter nueva línea
-          </span>
+    <div className="ecos-composer-wrap mx-auto w-full max-w-[860px] shrink-0 px-3 pb-4 pt-3 sm:px-6">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSend) onSend();
+        }}
+        className="ecos-composer rounded-3xl bg-card p-3 shadow-xs sm:p-4"
+      >
+        <div className="flex flex-wrap gap-2">
+          {selectedSubjects.map((id) => {
+            const subject = subjects.find((item) => item.id === id);
+            return (
+              <span
+                key={id}
+                className="inline-flex max-w-full items-center gap-1 rounded-lg bg-secondary px-2 text-sm text-secondary-foreground"
+              >
+                <span className="break-words">{subject?.nombre ?? id}</span>
+                <Button
+                  type="button"
+                  variant="ecos"
+                  size="ecos"
+                  aria-label={`Quitar ${subject?.nombre ?? id}`}
+                  disabled={disabled}
+                  className="flex size-11 shrink-0 items-center justify-center"
+                  onClick={() => onSubjectsChange(selectedSubjects.filter((item) => item !== id))}
+                >
+                  <X className="size-4" />
+                </Button>
+              </span>
+            );
+          })}
+          {attachments.map((name, index) => (
+            <span
+              key={`${name}-${index}`}
+              className="inline-flex max-w-full items-center gap-1 rounded-lg bg-secondary px-2 text-sm"
+            >
+              <FileUp className="size-4 shrink-0" aria-hidden="true" />
+              <span className="break-all">{name}</span>
+              <Button
+                type="button"
+                variant="ecos"
+                size="ecos"
+                disabled={disabled}
+                className="size-11 shrink-0"
+                aria-label={`Quitar archivo ${name}`}
+                onClick={() => onAttachmentsChange(attachments.filter((_, i) => i !== index))}
+              >
+                <X className="size-4" />
+              </Button>
+            </span>
+          ))}
         </div>
-
-        {symbolsOpen && (
-          <Suspense
-            fallback={
-              <div className="h-28 rounded-xl border border-ecos-bubble-border bg-secondary/50 p-3 text-sm text-muted-foreground">
-                Cargando símbolos matemáticos…
-              </div>
-            }
-          >
-            <MathSymbolBar onInsert={handleInsertSymbol} />
-          </Suspense>
-        )}
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (canSend) onSend();
-          }}
-          className="flex items-end gap-2"
-        >
-          <label htmlFor="ecos-chat-input" className="sr-only">
-            Escribe tu mensaje para Ecos
-          </label>
-          <textarea
-            id="ecos-chat-input"
-            ref={textareaRef}
-            rows={1}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholder}
-            disabled={disabled}
-            className="min-h-12 flex-1 resize-none rounded-xl border border-control-border bg-background px-4 py-3 text-base text-foreground placeholder:text-muted-foreground disabled:opacity-60"
-          />
-          <button
+        <label htmlFor="ecos-chat-input" className="sr-only">
+          Pregunta a Ecos Tutor
+        </label>
+        <textarea
+          id="ecos-chat-input"
+          ref={textareaRef}
+          rows={1}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Pregunta a Ecos Tutor"
+          disabled={disabled}
+          className="my-2 min-h-12 w-full resize-none border-0 bg-transparent px-2 py-3 text-base text-foreground placeholder:text-muted-foreground disabled:opacity-60"
+        />
+        <div className="flex items-center justify-between gap-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ecos"
+                size="ecos"
+                aria-label="Adjuntar archivo o elegir materias"
+                disabled={disabled}
+                className="flex size-12 items-center justify-center rounded-full hover:bg-secondary"
+              >
+                <Plus className="size-6" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-w-[calc(100vw-2rem)]">
+              <DropdownMenuItem
+                className="min-h-11 gap-2"
+                onSelect={() => fileInputRef.current?.click()}
+              >
+                <FileUp className="size-4" />
+                Subir archivo
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className="min-h-11 gap-2">
+                  <BookOpen className="size-4" />
+                  Materias
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-w-[calc(100vw-2rem)]">
+                  {subjects.map((subject) => (
+                    <DropdownMenuCheckboxItem
+                      key={subject.id}
+                      className="min-h-11"
+                      checked={selectedSubjects.includes(subject.id)}
+                      onSelect={(event) => event.preventDefault()}
+                      onCheckedChange={(checked) =>
+                        onSubjectsChange(
+                          checked
+                            ? [...selectedSubjects, subject.id]
+                            : selectedSubjects.filter((id) => id !== subject.id),
+                        )
+                      }
+                    >
+                      {subject.nombre}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
             type="submit"
+            variant="ecos"
+            size="ecos"
             aria-label="Enviar mensaje"
             disabled={!canSend}
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-45"
           >
             <Send className="size-5" aria-hidden="true" />
-          </button>
-        </form>
-
-        {/* Vista previa KaTeX en tiempo real (150 ms) */}
-        {debouncedPreviewLatex && (
-          <div
-            aria-live="polite"
-            className="flex flex-wrap items-center gap-2 overflow-x-auto rounded-xl border border-ecos-bubble-border bg-background px-3.5 py-2 text-sm text-foreground"
-          >
-            <span className="shrink-0 font-semibold text-primary">Así se verá:</span>
-            <KatexFormula latex={debouncedPreviewLatex} className="text-base" />
-          </div>
+          </Button>
+        </div>
+        <input
+          ref={fileInputRef}
+          className="hidden"
+          type="file"
+          accept="image/*,application/pdf"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) {
+              if (!isPreviewFileAllowed(file))
+                setFileError("Elige una imagen o un PDF de hasta 10 MB.");
+              else {
+                setFileError(null);
+                onAttachmentsChange([...attachments, file.name]);
+              }
+            }
+            event.target.value = "";
+          }}
+        />
+        {attachments.length > 0 && (
+          <p className="mt-2 px-2 text-sm text-muted-foreground">
+            Vista previa: pronto Ecos podrá leer tus archivos
+          </p>
         )}
+        {fileError && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {fileError}
+          </p>
+        )}
+      </form>
+      <div className="ecos-chat-options mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+        {(["estudio", "actividad", "repaso", "ponerse_al_dia"] as const).map((item) => (
+          <Button
+            key={item}
+            type="button"
+            variant="ecos"
+            size="ecos"
+            disabled={modeLocked || disabled}
+            aria-pressed={mode === item}
+            onClick={() => onModeChange(item)}
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border border-border/35 px-3 py-2 text-sm ${mode === item ? "bg-primary text-primary-foreground" : "bg-card/60 text-foreground hover:bg-secondary"} ${modeLocked && mode !== item ? "hidden" : ""}`}
+          >
+            {CHAT_MODE_META[item].label}
+          </Button>
+        ))}
+        <Button
+          type="button"
+          variant="ecos"
+          size="ecos"
+          aria-expanded={symbolsOpen}
+          onClick={() => setSymbolsOpen((open) => !open)}
+          className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-border/35 bg-card/60 px-3 py-2 text-sm text-foreground hover:bg-secondary"
+        >
+          <Sigma className="size-4" aria-hidden="true" />
+          Símbolos
+        </Button>
       </div>
+      {symbolsOpen && (
+        <Suspense fallback={<div className="h-28 p-3">Cargando símbolos matemáticos…</div>}>
+          <MathSymbolBar onInsert={handleInsertSymbol} />
+        </Suspense>
+      )}
+      {debouncedPreviewLatex && (
+        <div
+          aria-live="polite"
+          className="mt-2 flex flex-wrap items-center gap-2 overflow-x-auto rounded-xl bg-card px-3 py-2 text-sm"
+        >
+          <span className="font-semibold text-primary">Así se verá:</span>
+          <KatexFormula latex={debouncedPreviewLatex} className="text-base" />
+        </div>
+      )}
     </div>
   );
 }

@@ -9,15 +9,15 @@ import {
   aceptarAviso,
   EcosApiError,
   isDemoModeEnabled,
+  resetDemoState,
   terminarSesion,
   validarEstudiante,
 } from "@/lib/ecosApi";
-import type { CloseReason, SessionSummary, StudentInfo, SubjectInfo } from "@/lib/types";
+import type { CloseReason, SessionSummary, StudentInfo, StudentSubject } from "@/lib/types";
 
 const WorkspacePage = lazy(() => import("@/pages/WorkspacePage"));
 
 const SESSION_CODE_KEY = "ecos_student_code";
-const DEFAULT_MATERIA_ID = "matematica-8vo";
 
 type Screen = "login" | "privacy" | "workspace" | "summary";
 
@@ -28,12 +28,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Ecos · Tutor académico te guía paso a paso en Matemática de 8vo EGB para que aprendas por tu cuenta.",
+          "Ecos · Tutor académico te guía con tus materias del colegio para que aprendas por tu cuenta.",
       },
       { property: "og:title", content: "Ecos · Tutor académico" },
       {
         property: "og:description",
-        content: "Tu acompañante para aprender Matemática por tu cuenta.",
+        content: "Tu acompañante para aprender con tus materias del colegio.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -46,17 +46,14 @@ function Index() {
   const isOnline = useOnlineStatus();
   const { settings, updateSettings, resetSettings } = useReadingSettings();
 
-  const [materiaId, setMateriaId] = useState<string>(DEFAULT_MATERIA_ID);
   const [isDemo, setIsDemo] = useState(false);
 
   const [screen, setScreen] = useState<Screen>("login");
   const [student, setStudent] = useState<StudentInfo | null>(null);
-  const [subject, setSubject] = useState<SubjectInfo | null>(null);
-  const [materiaInvalida, setMateriaInvalida] = useState(false);
+  const [subjects, setSubjects] = useState<StudentSubject[]>([]);
 
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [lastTriedCode, setLastTriedCode] = useState<string | null>(null);
 
   const [privacyLoading, setPrivacyLoading] = useState(false);
   const [privacyError, setPrivacyError] = useState<string | null>(null);
@@ -72,25 +69,8 @@ function Index() {
   } | null>(null);
   const [modeSelectKey, setModeSelectKey] = useState(0);
 
-  // Lee parámetros de la URL en el cliente (sin hydration mismatch)
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const demoActive = isDemoModeEnabled();
-    const rawMateria = params.get("materia")?.trim() || DEFAULT_MATERIA_ID;
-    setIsDemo(demoActive);
-    setMateriaId(rawMateria);
-    setMateriaInvalida(demoActive && rawMateria !== DEFAULT_MATERIA_ID);
-  }, []);
-
-  const handleGoDefaultMateria = useCallback(() => {
-    setMateriaId(DEFAULT_MATERIA_ID);
-    setMateriaInvalida(false);
-    setLoginError(null);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("materia", DEFAULT_MATERIA_ID);
-      window.history.replaceState(null, "", url.toString());
-    }
+    setIsDemo(isDemoModeEnabled());
   }, []);
 
   // Actualiza el título de la pestaña según la pantalla
@@ -104,42 +84,41 @@ function Index() {
     document.title = titles[screen];
   }, [screen]);
 
-  const handleValidateCode = useCallback(
-    async (code: string) => {
-      if (!materiaId) return;
-      setLastTriedCode(code);
-      setLoginLoading(true);
-      setLoginError(null);
-      try {
-        const res = await validarEstudiante(code, materiaId);
-        if (res.materiaInvalida) {
-          setMateriaInvalida(true);
-          return;
-        }
-        if (!res.valido || !res.estudiante || !res.materia) {
-          setLoginError("No encontramos ese código. Revísalo o pregúntale a tu profe.");
-          return;
-        }
-        try {
-          window.sessionStorage.setItem(SESSION_CODE_KEY, res.estudiante.codigo);
-        } catch {
-          // Ignora si sessionStorage no está disponible
-        }
-        setStudent(res.estudiante);
-        setSubject(res.materia);
-        setScreen(res.aviso_aceptado ? "workspace" : "privacy");
-      } catch (err) {
-        setLoginError(
-          err instanceof EcosApiError
-            ? err.message
-            : "No pudimos conectar con Ecos. Intenta de nuevo.",
-        );
-      } finally {
-        setLoginLoading(false);
+  const handleEnter = useCallback(async (code?: string) => {
+    setLoginError(null);
+    const studentCode = isDemoModeEnabled() ? "EST-001" : code;
+    if (!studentCode) return;
+    setLoginLoading(true);
+    try {
+      const res = await validarEstudiante(studentCode);
+      if (!res.valido || !res.estudiante) {
+        setLoginError("No encontramos ese código. Revísalo o pregúntale a tu profe.");
+        return;
       }
-    },
-    [materiaId],
-  );
+      const schoolSubjects = res.materias?.length
+        ? res.materias
+        : res.materia
+          ? [{ id: res.materia.id, nombre: res.materia.nombre }]
+          : [];
+      if (!schoolSubjects.length) throw new Error("Missing subjects");
+      try {
+        window.sessionStorage.setItem(SESSION_CODE_KEY, res.estudiante.codigo);
+      } catch {
+        /* Private browsing */
+      }
+      setStudent(res.estudiante);
+      setSubjects(schoolSubjects);
+      setScreen(res.aviso_aceptado ? "workspace" : "privacy");
+    } catch (err) {
+      setLoginError(
+        err instanceof EcosApiError
+          ? err.message
+          : "No pudimos conectar con Ecos. Intenta de nuevo.",
+      );
+    } finally {
+      setLoginLoading(false);
+    }
+  }, []);
 
   const handleAcceptPrivacy = useCallback(async () => {
     if (!student) return;
@@ -192,16 +171,12 @@ function Index() {
   const handleExit = useCallback(
     async (chatId: string | null, sessionId: string | null) => {
       if (student && sessionId) {
-        try {
-          await terminarSesion({
-            codigo: student.codigo,
-            chat_id: chatId,
-            session_id: sessionId,
-            motivo: "salir",
-          });
-        } catch {
-          // Siempre limpia y vuelve a entrada aunque falle la red
-        }
+        void terminarSesion({
+          codigo: student.codigo,
+          chat_id: chatId,
+          session_id: sessionId,
+          motivo: "salir",
+        }).catch(() => {});
       }
       try {
         window.sessionStorage.removeItem(SESSION_CODE_KEY);
@@ -209,7 +184,11 @@ function Index() {
         // Ignora errores de almacenamiento
       }
       setStudent(null);
-      setSubject(null);
+      setSubjects([]);
+      setLastCloseArgs(null);
+      setPrivacyError(null);
+      setSummaryError(null);
+      resetDemoState();
       setSummary(null);
       setLoginError(null);
       setScreen("login");
@@ -220,17 +199,11 @@ function Index() {
   if (screen === "login") {
     return (
       <LoginPage
-        materiaInfo={subject}
-        materiaInvalida={materiaInvalida}
         isDemo={isDemo}
         isOnline={isOnline}
         isSubmitting={loginLoading}
         serverError={loginError}
-        onSubmitCode={(code) => void handleValidateCode(code)}
-        onRetry={() => {
-          if (lastTriedCode) void handleValidateCode(lastTriedCode);
-        }}
-        onGoDefaultMateria={handleGoDefaultMateria}
+        onEnter={(code) => void handleEnter(code)}
       />
     );
   }
@@ -271,19 +244,21 @@ function Index() {
     );
   }
 
-  if (!student || !subject) return null;
+  if (!student || !subjects.length) return null;
 
   return (
     <Suspense
       fallback={
         <div className="flex min-h-dvh items-center justify-center bg-background px-4">
-          <p className="text-base font-medium text-muted-foreground">Abriendo tu espacio de Ecos…</p>
+          <p className="text-base font-medium text-muted-foreground">
+            Abriendo tu espacio de Ecos…
+          </p>
         </div>
       }
     >
       <WorkspacePage
         student={student}
-        subject={subject}
+        subjects={subjects}
         isDemo={isDemo}
         isOnline={isOnline}
         readingSettings={settings}

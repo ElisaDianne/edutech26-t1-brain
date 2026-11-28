@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { AlertCircle, BookOpenCheck, CheckCircle2, Clock, LogOut, Plus } from "lucide-react";
 import type { SessionSummary } from "@/lib/types";
 
@@ -60,13 +61,13 @@ export function SessionSummaryPage({
               <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
               <div className="space-y-3">
                 <p className="text-base">{error}</p>
-                <button
+                <Button variant="ecos" size="ecos"
                   type="button"
                   onClick={onRetry}
                   className="min-h-11 rounded-xl border border-control-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary"
                 >
                   Reintentar
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -117,22 +118,22 @@ export function SessionSummaryPage({
         </div>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <button
+          <Button variant="ecos" size="ecos"
             type="button"
             onClick={onNewChat}
             className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground hover:opacity-95"
           >
             <Plus className="size-5" aria-hidden="true" />
             <span>Nuevo chat</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="ecos" size="ecos"
             type="button"
             onClick={onExit}
             className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-control-border bg-card px-5 py-3 text-base font-semibold text-foreground hover:bg-secondary"
           >
             <LogOut className="size-5" aria-hidden="true" />
-            <span>Salir</span>
-          </button>
+            <span>Cerrar sesión</span>
+          </Button>
         </div>
       </section>
     </main>

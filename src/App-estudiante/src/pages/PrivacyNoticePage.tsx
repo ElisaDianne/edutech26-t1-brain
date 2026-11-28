@@ -1,8 +1,10 @@
+import { Button } from "@/components/ui/button";
 import { useId, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -14,15 +16,14 @@ interface PrivacyNoticePageProps {
   onRetry: () => void;
 }
 
-const PRIVACY_POINTS = [
-  "Ecos te guía para que aprendas por tu cuenta: no te da las respuestas, te ayuda a llegar a ellas.",
-  "Tu profe no lee tus chats. Recibe un resumen de qué temas dominas y cuáles te cuestan, para ayudarte mejor.",
-  "Solo si Ecos genera una alerta (por ejemplo, si necesitas apoyo), tu profe o el DECE pueden ver ese chat para ayudarte.",
-  "Tus chats se guardan hasta que termine el año lectivo para que puedas volver a ellos. Puedes borrarlos cuando quieras.",
+export const PRIVACY_POINTS = [
+  "Ecos te guía para que aprendas: no te da las respuestas.",
+  "Tu profe no lee tus chats: ve un resumen de los temas que dominas y los que te cuestan. Solo si hay una alerta, tu profe o el DECE pueden ver ese chat.",
+  "Tus chats se guardan hasta fin de año y puedes borrarlos. La sesión se cierra sola después de 30 minutos sin actividad.",
 ];
 
-const FULL_NOTICE_TEXT =
-  "Aviso para representantes. Ecos es una herramienta del colegio, que es el responsable de los datos. Se guardan el código del estudiante, sus mensajes con Ecos y un resumen de cada sesión (temas trabajados y temas por reforzar). Finalidad: acompañar el aprendizaje y mostrar al docente dónde intervenir. El docente ve resúmenes, no conversaciones; solo ve un chat completo si revisa una alerta, y las alertas de riesgo llegan al DECE. Los chats se eliminan al terminar el año lectivo y el estudiante puede borrarlos antes. Las respuestas las genera un servicio de inteligencia artificial ubicado fuera del Ecuador. Para ejercer sus derechos de acceso, rectificación o eliminación, contacte al colegio. Ninguna decisión sobre el estudiante se toma solo con esta herramienta: siempre la revisa una persona.";
+export const FULL_NOTICE_TEXT =
+  "Aviso para representantes. Ecos es una herramienta del colegio, que es el responsable de los datos. Se guardan el código del estudiante, sus mensajes con Ecos y un resumen de cada sesión (temas trabajados y temas por reforzar). Finalidad: acompañar el aprendizaje y mostrar al docente dónde intervenir. El docente ve resúmenes, no conversaciones; solo ve un chat completo si revisa una alerta, y las alertas de riesgo llegan al DECE. Los chats se eliminan al terminar el año lectivo y el estudiante puede borrarlos antes. Las respuestas las genera un servicio de inteligencia artificial ubicado fuera del Ecuador. Para ejercer sus derechos de acceso, rectificación o eliminación, contacte al colegio. Ninguna decisión sobre el estudiante se toma solo con esta herramienta: siempre la revisa una persona. La sesión se cierra sola después de 30 minutos sin actividad.";
 
 export function PrivacyNoticePage({
   isSubmitting,
@@ -57,13 +58,15 @@ export function PrivacyNoticePage({
         </ul>
 
         <div className="mt-5">
-          <button
+          <Button
+            variant="ecos"
+            size="ecos"
             type="button"
             onClick={() => setFullNoticeOpen(true)}
             className="min-h-11 rounded-lg px-1 py-2 text-base font-medium text-primary underline underline-offset-4 hover:opacity-80"
           >
             Ver aviso completo para representantes
-          </button>
+          </Button>
         </div>
 
         <div className="mt-4 rounded-xl border border-ecos-bubble-border bg-background p-4">
@@ -90,19 +93,23 @@ export function PrivacyNoticePage({
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div className="flex-1 space-y-2">
               <p>{error}</p>
-              <button
+              <Button
+                variant="ecos"
+                size="ecos"
                 type="button"
                 onClick={onRetry}
                 className="min-h-11 rounded-xl border border-control-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground hover:bg-secondary"
               >
                 Reintentar
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         <div className="mt-6">
-          <button
+          <Button
+            variant="ecos"
+            size="ecos"
             type="button"
             disabled={!accepted || isSubmitting}
             onClick={onAccept}
@@ -116,26 +123,30 @@ export function PrivacyNoticePage({
             ) : (
               <span>Empezar</span>
             )}
-          </button>
+          </Button>
         </div>
       </section>
 
       <Dialog open={fullNoticeOpen} onOpenChange={setFullNoticeOpen}>
-        <DialogContent className="max-w-lg rounded-xl border-ecos-bubble-border bg-card p-6">
+        <DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto rounded-xl border-ecos-bubble-border bg-card p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold text-primary">
               Aviso completo para representantes
             </DialogTitle>
           </DialogHeader>
-          <p className="mt-2 text-base leading-relaxed text-foreground">{FULL_NOTICE_TEXT}</p>
+          <DialogDescription className="mt-2 text-base leading-relaxed text-foreground">
+            {FULL_NOTICE_TEXT}
+          </DialogDescription>
           <div className="mt-5 flex justify-end">
-            <button
+            <Button
+              variant="ecos"
+              size="ecos"
               type="button"
               onClick={() => setFullNoticeOpen(false)}
               className="min-h-11 rounded-xl bg-primary px-5 py-2.5 text-base font-medium text-primary-foreground hover:opacity-90"
             >
               Cerrar
-            </button>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

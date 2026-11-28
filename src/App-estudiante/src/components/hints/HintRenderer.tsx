@@ -1,6 +1,8 @@
+import { Button } from "@/components/ui/button";
 import { useState, type KeyboardEvent } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, Eye, FileText, Layers } from "lucide-react";
 import { MathText } from "@/components/MathText";
+import { hasValidGraphicData } from "@/lib/graphicValidation";
 import {
   BalanzaSvg,
   BarrasFraccionSvg,
@@ -32,7 +34,8 @@ function FlashcardsView({ contenido }: { contenido: PasoAPasoContent }) {
   const tarjetas = contenido.tarjetas ?? [];
   if (tarjetas.length === 0) return null;
 
-  const current = tarjetas[index] ?? tarjetas[0]!;
+  const current = tarjetas[index] ?? tarjetas[0];
+  if (!current) return null;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowLeft") {
@@ -69,7 +72,7 @@ function FlashcardsView({ contenido }: { contenido: PasoAPasoContent }) {
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <button
+        <Button variant="ecos" size="ecos"
           type="button"
           disabled={index === 0}
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
@@ -77,8 +80,8 @@ function FlashcardsView({ contenido }: { contenido: PasoAPasoContent }) {
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           <span>Anterior</span>
-        </button>
-        <button
+        </Button>
+        <Button variant="ecos" size="ecos"
           type="button"
           disabled={index === tarjetas.length - 1}
           onClick={() => setIndex((i) => Math.min(tarjetas.length - 1, i + 1))}
@@ -86,7 +89,7 @@ function FlashcardsView({ contenido }: { contenido: PasoAPasoContent }) {
         >
           <span>Siguiente</span>
           <ChevronRight className="size-4" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -94,7 +97,7 @@ function FlashcardsView({ contenido }: { contenido: PasoAPasoContent }) {
 
 function renderGraphicSvg(contenido: GraficoContent) {
   const { grafico, datos } = contenido;
-  if (!datos || typeof datos !== "object") return null;
+  if (!hasValidGraphicData(contenido)) return null;
 
   try {
     switch (grafico) {
@@ -134,7 +137,7 @@ export function GraphicHintView({ contenido }: { contenido: GraficoContent }) {
           {contenido.titulo}
         </figcaption>
         {graphicElement !== null && (
-          <button
+          <Button variant="ecos" size="ecos"
             type="button"
             aria-pressed={asText}
             onClick={() => setAsText((v) => !v)}
@@ -151,7 +154,7 @@ export function GraphicHintView({ contenido }: { contenido: GraficoContent }) {
                 <span>Ver como texto</span>
               </>
             )}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -161,9 +164,9 @@ export function GraphicHintView({ contenido }: { contenido: GraficoContent }) {
             <MathText content={contenido.descripcion} />
           </div>
         ) : (
-          <div className="rounded-xl border border-ecos-bubble-border bg-card p-3">
+          <div className="overflow-x-auto rounded-xl border border-ecos-bubble-border bg-card p-3">
             <span className="sr-only">{contenido.descripcion}</span>
-            {graphicElement}
+            <div className="ecos-graphic-canvas">{graphicElement}</div>
           </div>
         )}
       </div>

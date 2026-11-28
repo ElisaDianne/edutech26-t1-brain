@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Ecos architecture
+- Keep Ecos frontend-only: all intelligence and student persistence belong to the single n8n webhook; do not add Cloud, authentication, databases or server APIs because the school manages them externally.
+- Ignore subject URL parameters; resolve student subjects through the school identity response in ecosApi so one entry URL supports every subject.
+- Keep code-based school access until the externally managed school account flow is supplied; never use the demo identity outside demo mode or fabricate authentication.
+- Keep attachments as local filename-only previews, never upload or serialize file bytes; the current school webhook does not process files.
+- Keep demo student data in memory and reset it on exit; shared school devices must not retain student state.
+- Keep inactivity deadlines independent of warning visibility and only count activity inside the chat; the warning must not restart the configured inactivity deadline.
+- Validate visual hint data before mounting graph components and fall back to its description; JSX creation does not catch child rendering errors.
+- Use the shared Dialog primitives for overlays and the Ecos Button variants for student controls; this keeps focus management and responsive text consistent.

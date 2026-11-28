@@ -1,34 +1,24 @@
-# Ecos · Tutor académico (Interfaz del estudiante)
+# Ecos · Tutor académico
 
-Interfaz web **solo frontend** de **Ecos · Tutor académico**, pensada para estudiantes de colegio en Ecuador (primera versión: Matemática de 8vo año de EGB). Ecos guía al estudiante paso a paso sin darle las respuestas y toda la inteligencia y persistencia viven en un webhook de n8n.
+Interfaz del estudiante, solo frontend. Ecos guía sin dar respuestas. La identidad del colegio, la inteligencia y el guardado de chats pertenecen al colegio y su webhook único de n8n; no se incorpora otro servicio de autenticación ni base de datos.
 
 ## Instalación
-
-Requiere Node.js 20+ o Bun.
 
 ```sh
 bun install
 bun run dev
 ```
 
-## Configuración de variables
+Copia `.env.example` a `.env`. Configura `VITE_N8N_URL` con el webhook público y `VITE_MODO_DEMO=true` para probar sin conexión. Si el webhook está vacío, el demo se activa automáticamente; también con `/?demo=1`. El parámetro `materia` se ignora: hay un único enlace de entrada.
 
-Copia `.env.example` a `.env` y completa las dos variables públicas:
+## Demo
 
-```env
-VITE_N8N_URL=https://tu-instancia-n8n.ejemplo.com/webhook/ecos
-VITE_MODO_DEMO=
-```
+El botón de ingreso usa internamente EST-001: Diego Guerrero Delgado, 8vo grado, Colegio Gotitas del Saber, con seis materias. Los chats de ejemplo trabajan la Unidad 2 de Matemática. Los datos del estudiante solo viven en memoria y el código en sessionStorage; se limpian al cerrar sesión. Solo las preferencias del dispositivo (incluido el tema) se guardan en localStorage.
 
-- `VITE_N8N_URL`: URL del webhook único de n8n que recibe las acciones (`validar_estudiante`, `aceptar_aviso`, `listar_chats`, `obtener_chat`, `enviar_mensaje`, `pedir_pista`, `terminar_sesion`, `borrar_chat`).
-- `VITE_MODO_DEMO`: déjalo vacío en producción o pon `true` para trabajar sin n8n.
+## Contrato con n8n
 
-## Cómo activar el modo demo
+Todas las acciones siguen usando POST JSON y el mismo webhook. `validar_estudiante` devuelve `estudiante`, `materias: [{ id, nombre }]` y `aviso_aceptado`. `listar_chats` devuelve todos los chats del estudiante; cada chat incluye `materias: [ids]`. `obtener_chat` también incluye estas materias. `enviar_mensaje` envía `materias: [ids]` y `modo` (incluido `general`). Los archivos son solo etiquetas locales: no se suben ni se envían al webhook. El límite es 10 MB por imagen o PDF.
 
-Tienes dos formas de probar la aplicación con datos simulados de Matemática 8vo EGB (sin conectar a n8n):
+**Ingreso fuera del demo:** se mantiene temporalmente el campo de código y la validación con n8n, por indicación del usuario. No se simula una cuenta escolar ni se usa EST-001 automáticamente en producción. La futura cuenta escolar se implementará con la identidad que gestione el colegio; no se requiere un enlace externo ahora.
 
-1. Pon `VITE_MODO_DEMO=true` en `.env`, o
-2. Abre el navegador agregando `?demo=1` al enlace de la materia:
-   `/?materia=matematica-8vo&demo=1`
-
-Código de estudiante de prueba en modo demo: **`EST-001`**.
+La advertencia de inactividad aparece a los 28 minutos y la sesión termina a los 30. «Salir» muestra el resumen; «Cerrar sesión» borra los datos del estudiante.

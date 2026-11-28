@@ -1,23 +1,30 @@
+import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
-  BookOpen,
-  CalendarClock,
   CheckCircle2,
-  ClipboardList,
   LogOut,
   Menu,
   MoreVertical,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  RefreshCw,
-  SlidersHorizontal,
+  Settings,
+  Info,
+  ChevronUp,
   Trash2,
   WifiOff,
   X,
 } from "lucide-react";
 import iconAsset from "@/assets/ecos-icono.png.asset.json";
+import {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,8 +53,9 @@ import {
   obtenerChat,
   pedirPista,
   terminarSesionBeacon,
+  terminarSesion,
 } from "@/lib/ecosApi";
-import { formatRelativeDateEs, formatStudentMessageForSend } from "@/lib/mathUtils";
+import { formatStudentMessageForSend } from "@/lib/mathUtils";
 import {
   CHAT_MODE_META,
   type ChatMessage,
@@ -57,12 +65,17 @@ import {
   type HintType,
   type ReadingSettings,
   type StudentInfo,
-  type SubjectInfo,
+  type StudentSubject,
 } from "@/lib/types";
+
+import { StudentAvatar } from "@/components/StudentAvatar";
+import { FULL_NOTICE_TEXT, PRIVACY_POINTS } from "@/pages/PrivacyNoticePage";
+import { DialogContent, DialogDescription, DialogHeader } from "@/components/ui/dialog";
+import { toggleDraftMode, filterChatsBySubject, formatChatDate } from "@/lib/chatRules";
 
 interface WorkspacePageProps {
   student: StudentInfo;
-  subject: SubjectInfo;
+  subjects: StudentSubject[];
   isDemo: boolean;
   isOnline: boolean;
   readingSettings: ReadingSettings;
@@ -73,16 +86,9 @@ interface WorkspacePageProps {
   initialModeSelectKey: number;
 }
 
-const MODE_CARDS: Array<{ mode: ChatMode; Icon: typeof BookOpen }> = [
-  { mode: "estudio", Icon: BookOpen },
-  { mode: "actividad", Icon: ClipboardList },
-  { mode: "repaso", Icon: RefreshCw },
-  { mode: "ponerse_al_dia", Icon: CalendarClock },
-];
-
 export default function WorkspacePage({
   student,
-  subject,
+  subjects,
   isDemo,
   isOnline,
   readingSettings,
@@ -97,8 +103,17 @@ export default function WorkspacePage({
   const [chatsError, setChatsError] = useState<string | null>(null);
 
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
-  const [activeMode, setActiveMode] = useState<ChatMode | null>(null);
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [activeMode, setActiveMode] = useState<ChatMode>("general");
+  const [modeLocked, setModeLocked] = useState(false);
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(() =>
+    subjects.some((item) => item.id === "matematica-8vo")
+      ? ["matematica-8vo"]
+      : subjects.slice(0, 1).map((item) => item.id),
+  );
+  const [attachments, setAttachments] = useState<string[]>([]);
+  const [subjectFilter, setSubjectFilter] = useState("todas");
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(() => crypto.randomUUID());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingChat, setLoadingChat] = useState(false);
 
@@ -129,8 +144,10 @@ export default function WorkspacePage({
   useEffect(() => {
     if (initialModeSelectKey > 0) {
       setActiveChatId(null);
-      setActiveMode(null);
-      setSessionId(null);
+      setActiveMode("general");
+      setModeLocked(false);
+      setAttachments([]);
+      setSessionId(crypto.randomUUID());
       setMessages([]);
       setDraft("");
       setSendError(null);
@@ -141,7 +158,7 @@ export default function WorkspacePage({
     setChatsLoading(true);
     setChatsError(null);
     try {
-      const list = await listarChats(student.codigo, subject.id);
+      const list = await listarChats(student.codigo);
       setChats(list);
     } catch (err) {
       setChatsError(
@@ -152,7 +169,7 @@ export default function WorkspacePage({
     } finally {
       setChatsLoading(false);
     }
-  }, [student.codigo, subject.id]);
+  }, [student.codigo]);
 
   useEffect(() => {
     void loadChats();
@@ -182,17 +199,17 @@ export default function WorkspacePage({
     };
   }, []);
 
-  // Cierra el drawer móvil con tecla Esc
+  // Al girar a una pantalla ancha, cierra el panel modal y usa la barra fija.
   useEffect(() => {
-    if (!drawerOpen) return;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") setDrawerOpen(false);
+    const media = window.matchMedia("(min-width: 1024px)");
+    const closeDrawer = () => {
+      if (media.matches) setDrawerOpen(false);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen]);
+    media.addEventListener("change", closeDrawer);
+    return () => media.removeEventListener("change", closeDrawer);
+  }, []);
 
-  // Inactividad (13 min aviso, 15 min cierre automático)
+  // Warning at 28 minutes, fixed close at 30 minutes
   const { showWarning: inactivityWarningOpen, confirmStillHere } = useInactivityTimer({
     enabled: Boolean(activeMode && sessionId),
     onTimeout: () => {
@@ -202,11 +219,34 @@ export default function WorkspacePage({
     },
   });
 
+  const closeCurrentQuietly = () => {
+    const current = activeSessionRef.current;
+    if (current.sessionId)
+      void terminarSesion({
+        codigo: student.codigo,
+        chat_id: current.chatId,
+        session_id: current.sessionId,
+        motivo: "boton",
+      }).catch(() => {});
+  };
+
   const handleNewChat = () => {
+    closeCurrentQuietly();
     abortRef.current?.abort();
+    setIsThinking(false);
+    setThinkingSlow(false);
+    setLoadingChat(false);
+    setLastFailedMessage(null);
     setActiveChatId(null);
-    setActiveMode(null);
-    setSessionId(null);
+    setActiveMode("general");
+    setModeLocked(false);
+    setAttachments([]);
+    setSelectedSubjects(
+      subjects.some((item) => item.id === "matematica-8vo")
+        ? ["matematica-8vo"]
+        : subjects.slice(0, 1).map((item) => item.id),
+    );
+    setSessionId(crypto.randomUUID());
     setMessages([]);
     setDraft("");
     setSendError(null);
@@ -215,57 +255,58 @@ export default function WorkspacePage({
   };
 
   const handleSelectMode = (mode: ChatMode) => {
-    const newSessionId = crypto.randomUUID();
-    setActiveChatId(null);
-    setActiveMode(mode);
-    setSessionId(newSessionId);
-    setSendError(null);
-    setHintError(null);
-    setMessages([
-      {
-        id: `welcome-${newSessionId}`,
-        rol: "ecos",
-        texto: CHAT_MODE_META[mode].welcomeMessage,
-        fecha: new Date().toISOString(),
-      },
-    ]);
-    setFocusTrigger((n) => n + 1);
+    setActiveMode((current) => toggleDraftMode(current, mode, modeLocked));
   };
 
   const handleOpenChat = async (chat: ChatSummary) => {
+    closeCurrentQuietly();
     abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsThinking(false);
+    setLastFailedMessage(null);
     setDrawerOpen(false);
     setLoadingChat(true);
     setSendError(null);
     setHintError(null);
     try {
-      const loaded = await obtenerChat(student.codigo, chat.chat_id);
+      const loaded = await obtenerChat(student.codigo, chat.chat_id, controller.signal);
+      if (controller.signal.aborted) return;
       const newSessionId = crypto.randomUUID(); // Retomar abre sesión nueva
       setActiveChatId(loaded.chat_id);
       setActiveMode(loaded.modo);
+      setModeLocked(true);
+      setSelectedSubjects(loaded.materias);
+      setAttachments([]);
+      setDraft("");
       setSessionId(newSessionId);
       setMessages(loaded.mensajes);
       setFocusTrigger((n) => n + 1);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setSendError(
         err instanceof EcosApiError
           ? err.message
           : "No pudimos conectar con Ecos. Intenta de nuevo.",
       );
     } finally {
-      setLoadingChat(false);
+      if (!controller.signal.aborted) setLoadingChat(false);
     }
   };
 
   const sendText = useCallback(
     async (rawToSend: string) => {
-      if (!activeMode || !sessionId || !rawToSend.trim()) return;
+      if (!rawToSend.trim() || isThinking || !isOnline) return;
+      const currentSession = sessionId ?? crypto.randomUUID();
+      setSessionId(currentSession);
+      setModeLocked(true);
       const formatted = formatStudentMessageForSend(rawToSend);
       const optimisticId = `stu-${crypto.randomUUID()}`;
       const studentMsg: ChatMessage = {
         id: optimisticId,
         rol: "estudiante",
         texto: formatted,
+        archivos: [...attachments],
         fecha: new Date().toISOString(),
       };
 
@@ -287,26 +328,36 @@ export default function WorkspacePage({
       try {
         const res = await enviarMensaje({
           codigo: student.codigo,
-          materia_id: subject.id,
+          materias: selectedSubjects,
           chat_id: activeChatId,
-          session_id: sessionId,
+          session_id: currentSession,
           modo: activeMode,
           mensaje: formatted,
           signal: controller.signal,
         });
 
+        if (controller.signal.aborted) return;
+        setAttachments([]);
         const isNewChat = activeChatId === null;
         setActiveChatId(res.chat_id);
         const nowIso = new Date().toISOString();
         setChats((prev) => {
           if (isNewChat || !prev.some((c) => c.chat_id === res.chat_id)) {
             return [
-              { chat_id: res.chat_id, titulo: res.titulo, modo: activeMode, actualizado_en: nowIso },
+              {
+                chat_id: res.chat_id,
+                titulo: res.titulo,
+                modo: activeMode,
+                materias: [...selectedSubjects],
+                actualizado_en: nowIso,
+              },
               ...prev,
             ];
           }
           return prev.map((c) =>
-            c.chat_id === res.chat_id ? { ...c, actualizado_en: nowIso } : c,
+            c.chat_id === res.chat_id
+              ? { ...c, materias: [...selectedSubjects], actualizado_en: nowIso }
+              : c,
           );
         });
 
@@ -319,6 +370,7 @@ export default function WorkspacePage({
         };
         setMessages((prev) => [...prev, ecosMsg]);
       } catch (err) {
+        if (controller.signal.aborted) return;
         // Conserva lo escrito si falla el envío
         setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
         setDraft(rawToSend);
@@ -329,6 +381,7 @@ export default function WorkspacePage({
           setSendError("Ecos no pudo responder. Tu mensaje no se perdió.");
         }
       } finally {
+        if (controller.signal.aborted) return;
         if (slowTimerRef.current) {
           clearTimeout(slowTimerRef.current);
           slowTimerRef.current = null;
@@ -338,7 +391,16 @@ export default function WorkspacePage({
         setFocusTrigger((n) => n + 1);
       }
     },
-    [activeChatId, activeMode, sessionId, student.codigo, subject.id],
+    [
+      activeChatId,
+      activeMode,
+      sessionId,
+      student.codigo,
+      selectedSubjects,
+      attachments,
+      isThinking,
+      isOnline,
+    ],
   );
 
   const handleRequestHint = useCallback(
@@ -354,11 +416,7 @@ export default function WorkspacePage({
           tipo,
         });
         setMessages((prev) =>
-          prev.map((m) =>
-            m.id === messageId
-              ? { ...m, pistas: [...(m.pistas ?? []), hint] }
-              : m,
-          ),
+          prev.map((m) => (m.id === messageId ? { ...m, pistas: [...(m.pistas ?? []), hint] } : m)),
         );
       } catch {
         setHintError("No pudimos cargar esa pista. Intenta de nuevo.");
@@ -368,6 +426,10 @@ export default function WorkspacePage({
     },
     [activeChatId, sessionId, student.codigo],
   );
+
+  const handleRetrySend = useCallback(() => {
+    if (lastFailedMessage) void sendText(lastFailedMessage);
+  }, [lastFailedMessage, sendText]);
 
   const handleConfirmDelete = async () => {
     if (!chatToDelete) return;
@@ -386,322 +448,368 @@ export default function WorkspacePage({
     }
   };
 
+  const filteredChats = filterChatsBySubject(chats, subjectFilter);
+  const currentChat = chats.find((chat) => chat.chat_id === activeChatId);
+  const chatTitle =
+    currentChat?.titulo ?? (messages.length ? "Conversación con Ecos" : "Nuevo chat");
+  const currentDate = currentChat?.actualizado_en ?? messages[0]?.fecha ?? new Date().toISOString();
+  const endToSummary = () => onEndSession(activeChatId, sessionId ?? crypto.randomUUID(), "salir");
+
   const sidebarContent = (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center justify-between gap-2 border-b border-sidebar-border p-3">
-        <h2 className="text-base font-bold text-primary">Mis chats</h2>
-        <button
-          type="button"
+      <div className="flex items-center justify-between gap-2 px-4 pt-5">
+        <h2 className="text-lg font-bold text-primary">Mis chats</h2>
+        <Button
+          variant="ecos"
+          size="ecos"
           onClick={() => setDrawerOpen(false)}
           aria-label="Cerrar lista de chats"
-          className="flex size-11 items-center justify-center rounded-xl text-foreground hover:bg-secondary lg:hidden"
+          className="size-11 lg:hidden"
         >
-          <X className="size-5" aria-hidden="true" />
-        </button>
+          <X className="size-5" />
+        </Button>
       </div>
-
       <div className="p-3">
-        <button
-          type="button"
+        <Button
+          size="ecos"
           onClick={handleNewChat}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95"
+          className="min-h-12 w-full rounded-xl px-4 py-3"
         >
-          <Plus className="size-4" aria-hidden="true" />
-          <span>Nuevo chat</span>
-        </button>
+          <Plus className="size-4" />
+          Nuevo chat
+        </Button>
       </div>
-
-      <nav aria-label="Lista de chats anteriores" className="flex-1 overflow-y-auto px-3 pb-4">
+      {isDemo && <p className="px-4 pb-2 text-xs font-semibold text-muted-foreground">Modo demo</p>}
+      <div
+        aria-label="Filtrar chats por materia"
+        className="flex max-h-40 shrink-0 flex-wrap gap-1 overflow-y-auto px-3 pb-3"
+      >
+        {[{ id: "todas", nombre: "Todas" }, ...subjects].map((item) => (
+          <Button
+            key={item.id}
+            size="ecos"
+            variant="ecos"
+            aria-pressed={subjectFilter === item.id}
+            onClick={() => setSubjectFilter(item.id)}
+            className={`min-h-11 rounded-full px-3 py-2 text-sm ${subjectFilter === item.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}
+          >
+            {item.nombre}
+          </Button>
+        ))}
+      </div>
+      <nav
+        aria-label="Lista de chats anteriores"
+        className="min-h-0 flex-1 overflow-y-auto px-3 pb-3"
+      >
         {chatsLoading ? (
-          <div className="space-y-2.5">
-            <div className="h-14 animate-pulse rounded-xl bg-secondary" />
-            <div className="h-14 animate-pulse rounded-xl bg-secondary/70" />
-            <div className="h-14 animate-pulse rounded-xl bg-secondary/50" />
+          <div aria-busy="true" className="space-y-3">
+            <div className="h-24 animate-pulse rounded-xl bg-secondary" />
+            <div className="h-24 animate-pulse rounded-xl bg-secondary" />
           </div>
         ) : chatsError ? (
-          <div className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+          <div role="alert">
             <p>{chatsError}</p>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="ecos"
+              className="mt-2 min-h-11 px-3"
               onClick={() => void loadChats()}
-              className="min-h-11 rounded-xl border border-control-border bg-card px-3 py-1.5 text-sm font-medium text-foreground"
             >
               Reintentar
-            </button>
+            </Button>
           </div>
-        ) : chats.length === 0 ? (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-            Aquí aparecerán tus chats.
+        ) : filteredChats.length === 0 ? (
+          <p className="p-3 text-sm text-muted-foreground">
+            {chats.length ? "No hay chats de esta materia." : "Aquí aparecerán tus chats."}
           </p>
         ) : (
           <ul className="space-y-2">
-            {chats.map((chat) => {
-              const isCurrent = chat.chat_id === activeChatId;
-              return (
-                <li
-                  key={chat.chat_id}
-                  className={`flex items-center gap-1 rounded-xl border transition-colors ${
-                    isCurrent
-                      ? "border-primary bg-secondary"
-                      : "border-transparent bg-background/60 hover:bg-secondary/70"
-                  }`}
+            {filteredChats.map((chat) => (
+              <li
+                key={chat.chat_id}
+                className={`flex items-start rounded-xl ${chat.chat_id === activeChatId ? "bg-secondary" : "hover:bg-secondary/60"}`}
+              >
+                <Button
+                  variant="ecos"
+                  size="ecos"
+                  onClick={() => void handleOpenChat(chat)}
+                  aria-current={chat.chat_id === activeChatId ? "page" : undefined}
+                  className="block min-w-0 flex-1 px-3 py-3 text-left"
                 >
-                  <button
-                    type="button"
-                    onClick={() => void handleOpenChat(chat)}
-                    aria-current={isCurrent ? "page" : undefined}
-                    className="min-h-12 min-w-0 flex-1 px-3 py-2 text-left"
-                  >
-                    <p className="truncate text-sm font-semibold text-foreground">{chat.titulo}</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span className="truncate">{CHAT_MODE_META[chat.modo].label}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0">{formatRelativeDateEs(chat.actualizado_en)}</span>
-                    </p>
-                  </button>
-
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={`Opciones de ${chat.titulo}`}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-accent"
-                      >
-                        <MoreVertical className="size-4" aria-hidden="true" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="rounded-xl">
-                      <DropdownMenuItem
-                        onClick={() => setChatToDelete(chat)}
-                        className="min-h-11 cursor-pointer gap-2 text-destructive focus:text-destructive"
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                        <span>Borrar chat</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </li>
-              );
-            })}
+                  <span className="block break-words text-sm font-semibold">{chat.titulo}</span>
+                  <span className="ecos-mode-tag mt-2 inline-flex">
+                    {CHAT_MODE_META[chat.modo].label}
+                  </span>
+                  <span className="mt-2 block text-xs text-muted-foreground">
+                    {formatChatDate(chat.actualizado_en)}
+                  </span>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ecos"
+                      size="ecos"
+                      aria-label={`Opciones de ${chat.titulo}`}
+                      className="mt-1 flex size-11 shrink-0 items-center justify-center rounded-xl"
+                    >
+                      <MoreVertical className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      className="min-h-11 gap-2 text-destructive"
+                      onClick={() => setChatToDelete(chat)}
+                    >
+                      <Trash2 className="size-4" />
+                      Borrar chat
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
+            ))}
           </ul>
         )}
       </nav>
+      <div className="shrink-0 border-t border-sidebar-border/35 p-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ecos"
+              size="ecos"
+              aria-label={`Perfil de ${student.nombre}`}
+              className="flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-3 text-left hover:bg-secondary"
+            >
+              <StudentAvatar />
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm font-semibold">{student.nombre}</span>
+                <span className="block text-sm text-muted-foreground">{student.curso}</span>
+              </span>
+              <ChevronUp className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-64 max-w-[85vw]">
+            {student.colegio && (
+              <p className="border-b border-border/35 px-3 py-3 text-sm text-muted-foreground">
+                {student.colegio}
+              </p>
+            )}
+            <DropdownMenuItem
+              className="min-h-11 gap-2"
+              onSelect={() => {
+                setDrawerOpen(false);
+                setReadingOpen(true);
+              }}
+            >
+              <Settings className="size-4" />
+              Configuración
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="min-h-11 gap-2"
+              onSelect={() => {
+                setDrawerOpen(false);
+                setInfoOpen(true);
+              }}
+            >
+              <Info className="size-4" />
+              Más información
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="min-h-11 gap-2 text-destructive"
+              onSelect={() => onExit(activeChatId, sessionId)}
+            >
+              <LogOut className="size-4" />
+              Cerrar sesión
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
+  );
+  const composer = (
+    <ChatComposer
+      value={draft}
+      onChange={setDraft}
+      mode={activeMode}
+      modeLocked={modeLocked}
+      onModeChange={handleSelectMode}
+      subjects={subjects}
+      selectedSubjects={selectedSubjects}
+      onSubjectsChange={setSelectedSubjects}
+      attachments={attachments}
+      onAttachmentsChange={setAttachments}
+      disabled={isThinking || loadingChat}
+      isOnline={isOnline}
+      onSend={() => void sendText(draft)}
+      focusTrigger={focusTrigger}
+    />
   );
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-background">
+    <div className="ecos-backdrop flex h-dvh w-full flex-col overflow-hidden">
       <a
         href="#ecos-main-chat"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
       >
         Saltar al chat
       </a>
-
       {!isOnline && (
         <div
           role="status"
-          aria-live="assertive"
-          className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground shadow-sm"
+          className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 bg-destructive px-4 py-2 text-sm text-destructive-foreground"
         >
-          <WifiOff className="size-4 shrink-0" aria-hidden="true" />
-          <span>Sin conexión a internet. Revisa tu red e intenta de nuevo.</span>
+          <WifiOff className="size-4 shrink-0" />
+          Sin conexión a internet. Revisa tu red e intenta de nuevo.
         </div>
       )}
-
-      {/* Encabezado compacto */}
-      <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-ecos-bubble-border bg-card px-3 py-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          {/* Botón menú en móvil y tablet vertical (< 1024px) */}
-          <button
-            type="button"
-            aria-label="Abrir Mis chats"
-            onClick={() => setDrawerOpen(true)}
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-control-border bg-background text-foreground hover:bg-secondary lg:hidden"
-          >
-            <Menu className="size-5" aria-hidden="true" />
-          </button>
-
-          {/* Botón plegar barra lateral en tablet horizontal (1024px–1279px) */}
-          <button
-            type="button"
-            aria-label={tabletSidebarCollapsed ? "Mostrar Mis chats" : "Ocultar Mis chats"}
-            onClick={() => setTabletSidebarCollapsed((c) => !c)}
-            className="hidden size-11 shrink-0 items-center justify-center rounded-xl border border-control-border bg-background text-foreground hover:bg-secondary lg:flex xl:hidden"
-          >
-            {tabletSidebarCollapsed ? (
-              <PanelLeftOpen className="size-5" aria-hidden="true" />
-            ) : (
-              <PanelLeftClose className="size-5" aria-hidden="true" />
-            )}
-          </button>
-
-          <img
-            src={iconAsset.url}
-            alt=""
-            width={34}
-            height={34}
-            className="size-8 shrink-0 sm:size-9"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-base font-bold text-primary sm:text-lg">Ecos</span>
-              {isDemo && (
-                <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">
-                  Modo demo
-                </span>
-              )}
-            </div>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">
-              {subject.nombre} · {subject.curso}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setReadingOpen(true)}
-            aria-label="Ajustes de lectura"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-control-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
-          >
-            <SlidersHorizontal className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="hidden md:inline">Ajustes de lectura</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onExit(activeChatId, sessionId)}
-            aria-label="Salir"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-control-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
-          >
-            <LogOut className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="hidden sm:inline">Salir</span>
-          </button>
-        </div>
-      </header>
-
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {/* Barra lateral fija en tablet horizontal (264px, plegable) y desktop (280px) */}
         <aside
-          className={`hidden shrink-0 border-r border-sidebar-border xl:block xl:w-[280px] ${
-            tabletSidebarCollapsed ? "lg:hidden" : "lg:block lg:w-[264px]"
-          }`}
+          className={`hidden shrink-0 border-r border-sidebar-border/35 xl:block xl:w-[296px] ${tabletSidebarCollapsed ? "lg:hidden" : "lg:block lg:w-[280px]"}`}
         >
           {sidebarContent}
         </aside>
-
-        {/* Panel deslizable en móvil y tablet vertical */}
-        {drawerOpen && (
-          <div className="fixed inset-0 z-40 flex lg:hidden">
-            <div
-              aria-hidden="true"
-              onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 bg-foreground/35"
-            />
-            <aside
-              role="dialog"
-              aria-modal="true"
-              aria-label="Mis chats"
-              className="relative z-10 h-full w-72 max-w-[85vw] border-r border-sidebar-border shadow-lg"
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/35 px-3 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="ecos"
+                    size="ecos"
+                    aria-label="Abrir Mis chats"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-card/60 lg:hidden"
+                  >
+                    <Menu className="size-5" />
+                  </Button>
+                </DialogTrigger>
+                <DialogPortal>
+                  <DialogOverlay className="lg:hidden" />
+                  <DialogPrimitive.Content
+                    aria-describedby={undefined}
+                    className="fixed inset-y-0 left-0 z-50 w-80 max-w-[90vw] bg-sidebar shadow-lg lg:hidden"
+                  >
+                    <DialogTitle className="sr-only">Mis chats</DialogTitle>
+                    {sidebarContent}
+                  </DialogPrimitive.Content>
+                </DialogPortal>
+              </Dialog>
+              <Button
+                variant="ecos"
+                size="ecos"
+                aria-label={tabletSidebarCollapsed ? "Mostrar Mis chats" : "Ocultar Mis chats"}
+                onClick={() => setTabletSidebarCollapsed((value) => !value)}
+                className="hidden size-11 shrink-0 items-center justify-center lg:flex xl:hidden"
+              >
+                {tabletSidebarCollapsed ? (
+                  <PanelLeftOpen className="size-5" />
+                ) : (
+                  <PanelLeftClose className="size-5" />
+                )}
+              </Button>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className="break-words text-base font-semibold text-primary">{chatTitle}</p>
+                  {modeLocked && (
+                    <span className="ecos-mode-tag">{CHAT_MODE_META[activeMode].label}</span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">{formatChatDate(currentDate)}</p>
+              </div>
+            </div>
+            <Button
+              variant="destructive"
+              size="ecos"
+              onClick={endToSummary}
+              className="min-h-11 shrink-0 rounded-xl px-4 py-2"
             >
-              {sidebarContent}
-            </aside>
-          </div>
-        )}
-
-        {/* Área principal */}
-        <main id="ecos-main-chat" className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          {loadingChat ? (
-            <div className="mx-auto w-full max-w-[760px] space-y-4 p-6" aria-busy="true">
-              <div className="h-8 w-56 animate-pulse rounded-xl bg-secondary" />
-              <div className="h-24 w-full animate-pulse rounded-xl bg-secondary/70" />
-              <div className="h-20 w-4/5 animate-pulse rounded-xl bg-secondary/60" />
-            </div>
-          ) : !activeMode ? (
-            /* C1 · Selección de modo */
-            <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8">
-              <div className="w-full max-w-4xl">
-                <h1 className="text-center text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-                  ¿Qué quieres hacer hoy, {student.nombre}?
-                </h1>
-                <p className="mt-2 text-center text-base text-muted-foreground">
-                  Elige una opción para comenzar tu chat con Ecos.
-                </p>
-
-                <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  {MODE_CARDS.map(({ mode, Icon }) => {
-                    const meta = CHAT_MODE_META[mode];
-                    return (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => handleSelectMode(mode)}
-                        className="flex min-h-40 flex-col items-start rounded-xl border border-ecos-bubble-border bg-card p-5 text-left shadow-2xs transition-colors hover:border-primary hover:bg-secondary/50"
+              <LogOut className="size-4" />
+              Salir
+            </Button>
+          </header>
+          <main
+            id="ecos-main-chat"
+            tabIndex={-1}
+            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          >
+            {loadingChat ? (
+              <div className="mx-auto w-full max-w-[760px] space-y-4 p-6" aria-busy="true">
+                <div className="h-24 animate-pulse rounded-xl bg-secondary" />
+                <div className="h-24 animate-pulse rounded-xl bg-secondary" />
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="ecos-chat-scroll flex min-h-0 flex-1 flex-col items-center overflow-y-auto">
+                <div className="my-auto w-full py-5 sm:py-8">
+                  <img
+                    src={iconAsset.url}
+                    alt=""
+                    width={136}
+                    height={136}
+                    className="ecos-mascot mx-auto size-28 rounded-full sm:size-34"
+                  />
+                  <h1 className="mx-auto mt-5 max-w-[760px] px-5 text-center text-2xl font-semibold text-primary">
+                    Hola, {student.nombre.split(" ")[0]}. ¿En qué te ayudo hoy?
+                  </h1>
+                  <div className="mt-5">{composer}</div>
+                  {sendError && (
+                    <div role="alert" className="mx-auto max-w-[760px] px-6 text-destructive">
+                      {sendError}
+                      <Button
+                        variant="outline"
+                        size="ecos"
+                        onClick={handleRetrySend}
+                        className="ml-3 min-h-11 px-3"
                       >
-                        <div className="flex size-12 items-center justify-center rounded-xl bg-secondary text-primary">
-                          <Icon className="size-6" aria-hidden="true" />
-                        </div>
-                        <h2 className="mt-4 text-lg font-bold text-primary">{meta.cardTitle}</h2>
-                        <p className="mt-1.5 text-sm text-muted-foreground">
-                          {meta.cardDescription}
-                        </p>
-                      </button>
-                    );
-                  })}
+                        Reintentar
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-          ) : (
-            /* C2 / C3 · Chat activo */
-            <>
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-ecos-bubble-border bg-background/90 px-3 py-2 sm:px-6">
-                <div className="flex min-w-0 items-center gap-2">
-                  <h1 className="sr-only">Chat de {CHAT_MODE_META[activeMode].label} con Ecos</h1>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-secondary-foreground">
-                    <CheckCircle2 className="size-4 text-success-foreground" aria-hidden="true" />
-                    <span>{CHAT_MODE_META[activeMode].label}</span>
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (sessionId) onEndSession(activeChatId, sessionId, "boton");
-                  }}
-                  className="min-h-11 rounded-xl border border-control-border bg-card px-3.5 py-2 text-sm font-semibold text-primary hover:bg-secondary"
+            ) : (
+              <>
+                <h1 className="sr-only">{chatTitle} · Ecos</h1>
+                <div
+                  className="ecos-chat-scroll min-h-0 flex-1 overflow-y-auto"
+                  tabIndex={0}
+                  aria-label="Mensajes de la conversación"
                 >
-                  Terminar sesión
-                </button>
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <ChatMessageList
-                  messages={messages}
-                  isThinking={isThinking}
-                  thinkingSlow={thinkingSlow}
-                  sendError={sendError}
-                  onRetrySend={() => {
-                    if (lastFailedMessage) void sendText(lastFailedMessage);
-                  }}
-                  canRequestHints={Boolean(activeChatId && sessionId)}
-                  loadingHintKey={loadingHintKey}
-                  hintError={hintError}
-                  onRequestHint={(msgId, tipo) => void handleRequestHint(msgId, tipo)}
-                />
-              </div>
-
-              <ChatComposer
-                value={draft}
-                onChange={setDraft}
-                placeholder={CHAT_MODE_META[activeMode].placeholder}
-                disabled={isThinking}
-                isOnline={isOnline}
-                onSend={() => void sendText(draft)}
-                focusTrigger={focusTrigger}
-              />
-            </>
-          )}
-        </main>
+                  <ChatMessageList
+                    messages={messages}
+                    isThinking={isThinking}
+                    thinkingSlow={thinkingSlow}
+                    sendError={sendError}
+                    onRetrySend={handleRetrySend}
+                    canRequestHints={Boolean(activeChatId && sessionId)}
+                    loadingHintKey={loadingHintKey}
+                    hintError={hintError}
+                    onRequestHint={handleRequestHint}
+                  />
+                </div>
+                {composer}
+              </>
+            )}
+          </main>
+        </div>
       </div>
+      <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Más información</DialogTitle>
+            <DialogDescription className="sr-only">
+              Aviso de Ecos para estudiantes y representantes
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-3">
+            {PRIVACY_POINTS.map((point) => (
+              <li key={point} className="flex gap-2">
+                <CheckCircle2 className="mt-1 size-5 shrink-0 text-success-foreground" />
+                {point}
+              </li>
+            ))}
+          </ul>
+          <h2 className="mt-3 text-lg font-semibold">Aviso para representantes</h2>
+          <p className="text-base text-foreground">{FULL_NOTICE_TEXT}</p>
+        </DialogContent>
+      </Dialog>
 
       {/* Diálogo: Ajustes de lectura */}
       <ReadingSettingsDialog
@@ -747,7 +855,7 @@ export default function WorkspacePage({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Diálogo: Inactividad a los 13 minutos (pide elección explícita, no se cierra con Esc) */}
+      {/* Diálogo: Inactividad a los 28 minutos (pide elección explícita, no se cierra con Esc) */}
       <AlertDialog open={inactivityWarningOpen}>
         <AlertDialogContent
           onEscapeKeyDown={(e) => e.preventDefault()}
@@ -763,7 +871,9 @@ export default function WorkspacePage({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <button
+            <Button
+              variant="ecos"
+              size="ecos"
               type="button"
               onClick={() => {
                 if (sessionId) onEndSession(activeChatId, sessionId, "boton");
@@ -771,14 +881,16 @@ export default function WorkspacePage({
               className="min-h-11 rounded-xl border border-control-border bg-card px-4 py-2 text-base font-medium text-foreground hover:bg-secondary"
             >
               Terminar sesión
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ecos"
+              size="ecos"
               type="button"
               onClick={confirmStillHere}
               className="min-h-11 rounded-xl bg-primary px-5 py-2 text-base font-semibold text-primary-foreground hover:opacity-95"
             >
               Sigo aquí
-            </button>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
