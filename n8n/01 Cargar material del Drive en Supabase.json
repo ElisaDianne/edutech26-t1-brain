@@ -121,16 +121,28 @@
           "metadata": {
             "metadataValues": [
               {
+                "name": "tipo",
+                "value": "={{ (() => { const n = $('Drive: archivo nuevo en la carpeta').item.json.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase(); if (n.includes('NORMATIVA')) return 'normativa'; if (n.includes('GUIA') && n.includes('DOCENTE')) return 'guia_docente'; if (n.includes('PLANIFICACION') || /\\bPCA\\b|\\bPUD\\b/.test(n)) return 'planificacion'; return 'material'; })() }}"
+              },
+              {
                 "name": "materia",
-                "value": "Matemática 8vo EGB"
+                "value": "={{ (() => { const n = $('Drive: archivo nuevo en la carpeta').item.json.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase(); return n.includes('MATEMATIC') ? 'Matemática' : 'General'; })() }}"
+              },
+              {
+                "name": "grado",
+                "value": "={{ (() => { const n = $('Drive: archivo nuevo en la carpeta').item.json.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase(); const m = n.match(/(?:MATEMATICAS?|GRADO)\\s*(\\d{1,2})(?:VO|MO|°)?\\b|\\b(\\d{1,2})\\s*(?:VO|MO|°)?\\s*GRADO/); return m ? (m[1] || m[2]) : 'todos'; })() }}"
               },
               {
                 "name": "fuente",
-                "value": "Texto del Ministerio de Educación del Ecuador"
+                "value": "Ministerio de Educación del Ecuador"
               },
               {
                 "name": "archivo",
                 "value": "={{ $('Drive: archivo nuevo en la carpeta').item.json.name }}"
+              },
+              {
+                "name": "drive_file_id",
+                "value": "={{ $('Drive: archivo nuevo en la carpeta').item.json.id }}"
               }
             ]
           }
@@ -224,7 +236,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "c976fef9-0836-4e69-b1a3-48dd8f576a35",
+  "versionId": "b1c0b5bb-0403-4e5f-8764-296f0c54b6ce",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "abc548e4ef70ecd62b40bc4ade558370008250fee81c6810dcdf664677012a7b"
