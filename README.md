@@ -70,7 +70,7 @@ Encuestas propias, anónimas, en Tally (corte: 27 nov 2026).
 - Planificar clases ni generar informes de planificación para el docente.
 - Calificar automáticamente ni detectar plagio.
 - **Diagnosticar** necesidades educativas especiales o neurodivergencias: Ecos observa patrones de aprendizaje y avisa; evaluar le corresponde al DECE o a un especialista.
-- Conectarse técnicamente con RunaChay, Idukay u otras plataformas: Ecos se comparte como **un enlace por materia** dentro de la plataforma que el colegio ya usa.
+- Conectarse técnicamente con RunaChay, Idukay u otras plataformas: Ecos se comparte como **un solo enlace** dentro de la plataforma que el colegio ya usa.
 - Login propio, app móvil nativa ni voz.
 - Prometer que suben las notas: el impacto se mide en aprendizaje (destrezas logradas), no en calificaciones.
 
@@ -89,9 +89,18 @@ Cómo enseña:
 
 - Trabaja con el material de la materia (RAG con el texto y la planificación curricular) y cubre todo el aprendizaje escolar: tareas, proyectos, estudio para evaluaciones, repaso y clases perdidas.
 - Nunca resuelve el ejercicio asignado. Cuando el estudiante se traba, **elige con un botón el tipo de pista** que le sirve: paso a paso (tarjetas), gráfico o un ejemplo resuelto parecido (mismo procedimiento, otros datos).
-- Pide el **proceso**, no solo el resultado, y revisa paso a paso dónde estuvo el error. El chat no permite pegar texto: el estudiante escribe con sus palabras.
+- Pide el **proceso**, no solo el resultado, y revisa paso a paso dónde estuvo el error.
 - Cuando cree que el estudiante entendió, hace una **pregunta de refuerzo** para confirmarlo.
 - Si la duda está fuera del material, responde "pregúntale a tu profe" y lo registra.
+
+Cómo se usa:
+
+- Un solo enlace de Ecos. El estudiante entra con la cuenta del colegio y ve precargadas sus materias.
+- Puede escribir directamente o elegir un modo: **estudiar**, **hacer una actividad o proyecto**, **repasar o reforzar** o **ponerme al día**. Cada modo cambia la forma en que Ecos lo guía.
+- Puede elegir una o varias materias, para proyectos que combinan áreas.
+- Para Matemática, tiene una barra de símbolos (fracciones, potencias, raíces) con vista previa, y pistas gráficas pensadas para 8vo EGB: recta numérica, barras de fracción, balanza de ecuaciones, figuras geométricas, diagramas de Venn, gráficos estadísticos y plano cartesiano.
+- Puede volver a sus chats anteriores, filtrarlos por materia y borrarlos.
+- Ajustes de lectura para todos (tamaño de letra, fuente de lectura fácil, alto contraste, modo oscuro), sin señalar a nadie.
 
 ### Para el docente: señales, no vigilancia
 
@@ -109,9 +118,9 @@ Fuente editable del diagrama (Mermaid): [`docs/arquitectura.mmd`](docs/arquitect
 
 ### Flujo principal (el que se muestra en la demo)
 
-1. El estudiante abre el enlace de la materia, entra con su código y trabaja con Ecos.
+1. El estudiante abre el enlace de Ecos, entra con la cuenta del colegio (en la demo, simulada con el estudiante de prueba Diego Guerrero Delgado) y trabaja con Ecos en Matemática 8vo.
 2. Cada mensaje va de Lovable a un webhook de n8n; n8n busca el fragmento relevante del material en Supabase y llama a GPT con las reglas de Ecos.
-3. Al pulsar "Terminar sesión" (o tras 15 minutos de inactividad), n8n genera el resumen estructurado y actualiza la fila del estudiante en el Sheets de la unidad.
+3. Al pulsar "Salir" (o tras 30 minutos de inactividad), n8n genera el resumen estructurado y actualiza la fila del estudiante en el Sheets de la unidad.
 4. n8n cruza el estado de la destreza con notas y asistencia; si hay una coincidencia de riesgo, envía la alerta por correo.
 5. El docente confirma la alerta y recibe el reporte con el resumen y el chat.
 
@@ -143,22 +152,58 @@ Fuente editable del diagrama (Mermaid): [`docs/arquitectura.mmd`](docs/arquitect
 - Las necesidades educativas especiales son **datos sensibles**: las registradas por el colegio solo ajustan la forma de explicar y nunca se mencionan al estudiante. Los patrones que observa Ecos se describen como conductas de aprendizaje, no como condiciones.
 - Proveedores en el exterior (OpenAI, Supabase) declarados como transferencia internacional.
 - El docente ve datos agregados, no chats, salvo alerta confirmada.
+- **Historial de chats:** se guarda hasta que termina el año lectivo y luego se borra; solo lo ve el estudiante, que puede borrar cualquier chat cuando quiera. El aviso de privacidad lo explica.
+- En la demo el ingreso con la cuenta del colegio está simulado; en una implementación real, el ingreso con Google o Microsoft evita que alguien entre a la cuenta de otro estudiante.
 
 ## 6. Próximos pasos (después del hackathon)
 
 - **Notas y asistencia reales:** en la demo vienen del dataset sintético. En un colegio real hay que identificar dónde guarda esa información (RunaChay, Idukay, otro sistema u hojas de cálculo) y conectarla mediante una exportación periódica o una API.
 - **Material curricular:** validar dónde guardan los docentes su texto y su planificación (en las encuestas aparecen la computadora, la plataforma del colegio, libros físicos y Drive) y cómo Ecos lo toma sin pedirles subirlo dos veces.
-- Ingreso con la cuenta del colegio (Google o Microsoft) en lugar del código de estudiante.
+- Ingreso real con la cuenta del colegio (Google o Microsoft); en la demo está simulado.
+- Material de las demás materias (inglés, lengua, ciencias naturales, estudios sociales, cultura y arte): hoy el material cargado es solo el de Matemática 8vo EGB.
+- Subida de archivos en el chat (fotos del cuaderno, PDF): en la demo solo se muestra cómo funcionaría.
 - Criterios de los estados de comprensión por destreza, alineados con la escala del Ministerio de Educación.
 
 ## 7. Cómo ejecutarlo
 
-> Se completa para el checkpoint 2.
+### Interfaz del estudiante (Ecos)
 
-1. Copiar `.env.example` a `.env` y llenar las variables.
-2. Importar los workflows de `n8n/` en cualquier instancia de n8n y configurar las credenciales.
-3. Cargar los CSV de `data/` en Google Sheets.
-4. [Pasos de Lovable y de indexación del material]
+Requisitos: Node.js 18 o superior y npm (o Bun).
+
+1. Clona el repositorio y entra a la carpeta de la app:
+   ```bash
+   git clone https://github.com/ElisaDianne/edutech26-t1-brain.git
+   cd edutech26-t1-brain/src/App-estudiante
+   ```
+2. Instala las dependencias:
+   ```bash
+   npm install
+   ```
+3. Copia el archivo de variables y complétalo:
+   ```bash
+   cp ../../.env.example .env
+   ```
+
+   | Variable | Para qué sirve |
+   |---|---|
+   | `VITE_N8N_URL` | URL del webhook de n8n. Si queda vacía, la app funciona en **modo demo** con datos de prueba. |
+   | `VITE_MODO_DEMO` | `true` para forzar el modo demo aunque haya URL de n8n. |
+   | `VITE_MATERIA_POR_DEFECTO` | Materia que se abre por defecto. Valor: `matematica-8vo`. |
+
+4. Inicia la app:
+   ```bash
+   npm run dev
+   ```
+   Abre la dirección que muestra la terminal.
+5. En modo demo, pulsa **"Entrar con la cuenta del colegio"**: entra como el estudiante de prueba **Diego Guerrero Delgado** (8vo EGB).
+
+Demo publicada: `<enlace de lovable.app>`
+
+### Automatizaciones (n8n)
+
+1. Importa los workflows de `n8n/` en cualquier instancia de n8n y configura las credenciales (OpenAI, Supabase, Google Sheets, correo).
+2. Carga los CSV de `data/` en Google Sheets.
+3. *Por completar: indexación del material de Matemática 8vo y URL del webhook que usa la interfaz.*
 
 ## 8. Equipo
 
