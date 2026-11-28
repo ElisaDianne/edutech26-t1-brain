@@ -19,7 +19,7 @@ Ecos escucha las dificultades del estudiante mientras aprende y se las transmite
 
 | Su perfil | Lo que Ecos ofrece |
 |---|---|
-| **Trabajos:** saber si el estudiante entendió y cómo fue su proceso; saber a quién apoyar y en qué; cuidar su bienestar | Un enlace por materia, dentro de la plataforma que el colegio ya usa, con el que manda sus deberes (la entrega sigue en esa plataforma); informe vivo en Google Sheets por unidad y destreza; alertas por correo para confirmar o descartar |
+| **Trabajos:** saber si el estudiante entendió y cómo fue su proceso; saber a quién apoyar y en qué; cuidar su bienestar | Un solo enlace de Ecos, dentro de la plataforma que el colegio ya usa, con el que manda sus deberes (la entrega sigue en esa plataforma); informe vivo en Google Sheets por unidad y destreza; alertas por correo para confirmar o descartar |
 | **Frustraciones:** tareas que parecen hechas con IA (5 de 10 docentes que respondieron); calificar sin saber si hubo aprendizaje; 27 h 47 min semanales en tareas fuera de la enseñanza (Ministerio de Educación, 2025); no quiere vigilar chats ni subir material dos veces | Señales sin leer chats; Ecos lee la planificación que el docente ya hace para el Ministerio y, si la actualiza, usa la versión nueva; cada deber hecho con Ecos deja evidencia del proceso |
 | **Alegrías:** intervenir a tiempo con el estudiante correcto; tener tiempo para enseñar de forma más creativa | Acción sugerida que cruza la comprensión con las notas y la asistencia; el estado de una destreza cambia cuando el estudiante supera la dificultad; patrones de aprendizaje que se repiten llegan con la sugerencia de derivar al DECE, sin diagnósticos; las alertas de riesgo llegan directo al DECE |
 

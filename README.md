@@ -120,7 +120,7 @@ Cómo se usa:
 ### Para el docente: señales, no vigilancia
 
 1. Al terminar cada sesión se guarda un **resumen estructurado** (no el chat): destreza trabajada, fortalezas y áreas de mejora.
-2. Un **informe vivo en Google Sheets, por unidad y destreza**, se actualiza solo: quién la logró y quién aún no.
+2. Un **informe vivo en Google Sheets, por unidad y destreza**, se actualiza solo: quién la logró y quién aún no. Puedes ver el [informe de ejemplo de Matemática 8vo A](https://docs.google.com/spreadsheets/d/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/edit?usp=sharing) (solo lectura). Todos sus datos son simulados: 72 sesiones y 6 alertas de 19 estudiantes ficticios del Colegio Gotitas del Saber.
 3. Una **alerta por correo** cruza lo que observa Ecos con **notas y asistencia** (por ejemplo: no comprende un tema de una unidad en la que faltó a dos clases) y sugiere una acción.
 4. **Patrones a observar:** si Ecos nota de forma repetida un patrón de aprendizaje (por ejemplo, se traba siempre con enunciados largos o necesita pasos mucho más cortos que el resto), avisa al docente con la sugerencia de derivar al DECE. **No pone nombre a ninguna condición ni sugiere diagnósticos**: una persona decide. Mientras tanto, Ecos ya adapta su forma de explicar a ese estudiante.
 5. Solo si el docente **confirma** una alerta recibe el chat completo y un resumen para reenviar al DECE o a quien corresponda.
