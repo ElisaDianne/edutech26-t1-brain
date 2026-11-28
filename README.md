@@ -76,6 +76,21 @@ Encuestas propias, anónimas, en Tally (corte: 27 nov 2026).
 
 ## 3. Solución
 
+### Propuesta de valor
+
+Ecos escucha las dificultades del estudiante mientras aprende y se las transmite al docente como señales.
+
+**Para el estudiante:** un tutor que lo hace pensar con el material de su clase, sin juzgarlo.
+- Conoce la materia y sus actividades, porque usa el texto y la planificación del colegio.
+- Guía con preguntas, pide el proceso y ofrece tres tipos de pista: paso a paso, gráfico y ejemplo.
+- Trata el error como una pista y recuerda el progreso del estudiante entre sesiones.
+
+**Para el docente:** saber a quién atender, por qué y qué hacer, sin leer chats ni subir material dos veces.
+- Manda los deberes de siempre con un solo enlace de Ecos, dentro de la plataforma que el colegio ya usa. La entrega sigue en esa plataforma.
+- Recibe un informe vivo por unidad y destreza, y alertas que cruzan la comprensión con las notas y la asistencia.
+- Solo abre un chat si confirma una alerta. Los patrones de aprendizaje que se repiten llegan con la sugerencia de derivar al DECE, sin diagnósticos.
+- Ecos lee la planificación que el docente ya hace para el Ministerio; si la actualiza, Ecos usa la nueva versión. Así, el tiempo de revisar deberes se vuelve tiempo para adaptar la enseñanza.
+
 ### Para el estudiante: un acompañamiento que no juzga
 
 Ecos está pensado para que el estudiante se sienta cómodo preguntando lo que en clase no se atreve a preguntar:
@@ -87,7 +102,7 @@ Ecos está pensado para que el estudiante se sienta cómodo preguntando lo que e
 
 Cómo enseña:
 
-- Trabaja con el material de la materia (RAG con el texto y la planificación curricular) y cubre todo el aprendizaje escolar: tareas, proyectos, estudio para evaluaciones, repaso y clases perdidas.
+- Trabaja con el material de la materia: busca en el texto de Matemática por significado (RAG) y lee completa la planificación del docente desde la carpeta del colegio en Drive, así que sabe qué se vio cada semana y qué actividades se mandaron. Cubre todo el aprendizaje escolar: tareas, proyectos, estudio para evaluaciones, repaso y clases perdidas.
 - Nunca resuelve el ejercicio asignado. Cuando el estudiante se traba, **elige con un botón el tipo de pista** que le sirve: paso a paso (tarjetas), gráfico o un ejemplo resuelto parecido (mismo procedimiento, otros datos).
 - Pide el **proceso**, no solo el resultado, y revisa paso a paso dónde estuvo el error.
 - Cuando cree que el estudiante entendió, hace una **pregunta de refuerzo** para confirmarlo.
@@ -114,8 +129,6 @@ Cómo se usa:
 
 ![Arquitectura](docs/arquitectura.png)
 
-Fuente editable del diagrama (Mermaid): [`docs/arquitectura.mmd`](docs/arquitectura.mmd).
-
 ### Flujo principal (el que se muestra en la demo)
 
 1. El estudiante abre el enlace de Ecos, entra con la cuenta del colegio (en la demo, simulada con el estudiante de prueba Diego Guerrero Delgado) y trabaja con Ecos en Matemática 8vo.
@@ -130,9 +143,10 @@ Fuente editable del diagrama (Mermaid): [`docs/arquitectura.mmd`](docs/arquitect
 |---|---|---|
 | Interfaz del estudiante | Lovable (código en `src/`) | Chat; nunca contiene claves |
 | Automatización | n8n autoalojado en Coolify (workflows en `n8n/`) | Orquesta tutor, resúmenes, informes y alertas |
-| IA | OpenAI GPT | Tutor y resumen de sesión |
-| Base vectorial | Supabase (pgvector), solo accesible desde n8n | Material curricular para el RAG |
-| Datos e informes | Google Sheets | Dataset sintético del evento (notas y asistencia) e informe por destreza |
+| IA | OpenAI: gpt-5.5 (tutor y pistas), gpt-5.4-nano (resumen de sesión), text-embedding-3-small (RAG) | Tutor, pistas y resumen de sesión |
+| Base de datos y vectores | Supabase (pgvector), solo accesible desde n8n | Material de Matemática para el RAG (tabla `documents`), estudiantes, chats y mensajes |
+| Material del colegio | Google Drive | Texto de la materia (se indexa en Supabase) y planificación microcurricular (se lee completa en cada mensaje) |
+| Informe docente | Google Sheets | Informe por unidad y destreza, y dataset sintético del evento (notas y asistencia) |
 | Notificaciones | Correo HTML desde n8n | Alertas al docente |
 
 ### Límites y qué pasa si falla
@@ -162,6 +176,8 @@ Fuente editable del diagrama (Mermaid): [`docs/arquitectura.mmd`](docs/arquitect
 - Ingreso real con la cuenta del colegio (Google o Microsoft); en la demo está simulado.
 - Material de las demás materias (inglés, lengua, ciencias naturales, estudios sociales, cultura y arte): hoy el material cargado es solo el de Matemática 8vo EGB.
 - Subida de archivos en el chat (fotos del cuaderno, PDF): en la demo solo se muestra cómo funcionaría.
+- Leer la planificación también desde otras carpetas (por ejemplo, OneDrive), para colegios que no usan Google Drive.
+- Detectar archivos borrados o modificados en la carpeta del colegio y actualizar la base vectorial (hoy solo se cargan archivos nuevos).
 - Criterios de los estados de comprensión por destreza, alineados con la escala del Ministerio de Educación.
 
 ## 7. Cómo ejecutarlo
@@ -179,16 +195,15 @@ Requisitos: Node.js 18 o superior y npm (o Bun).
    ```bash
    npm install
    ```
-3. Copia el archivo de variables y complétalo:
+3. Copia el archivo de variables (está en la misma carpeta de la app) y complétalo:
    ```bash
-   cp ../../.env.example .env
+   cp .env.example .env
    ```
 
    | Variable | Para qué sirve |
    |---|---|
-   | `VITE_N8N_URL` | URL del webhook de n8n. Si queda vacía, la app funciona en **modo demo** con datos de prueba. |
+   | `VITE_N8N_URL` | URL pública del webhook único de n8n (termina en `/webhook/ecos`). Si queda vacía, la app funciona en **modo demo** con datos de prueba. |
    | `VITE_MODO_DEMO` | `true` para forzar el modo demo aunque haya URL de n8n. |
-   | `VITE_MATERIA_POR_DEFECTO` | Materia que se abre por defecto. Valor: `matematica-8vo`. |
 
 4. Inicia la app:
    ```bash
@@ -197,20 +212,31 @@ Requisitos: Node.js 18 o superior y npm (o Bun).
    Abre la dirección que muestra la terminal.
 5. En modo demo, pulsa **"Entrar con la cuenta del colegio"**: entra como el estudiante de prueba **Diego Guerrero Delgado** (8vo EGB).
 
-Demo publicada: `<enlace de lovable.app>`
+Demo publicada: [ecostutor.lovable.app](https://ecostutor.lovable.app)
 
 ### Automatizaciones (n8n)
 
-1. Importa los workflows de `n8n/` en cualquier instancia de n8n y configura las credenciales (OpenAI, Supabase, Google Sheets, correo).
-2. Carga los CSV de `data/` en Google Sheets.
-3. *Por completar: indexación del material de Matemática 8vo y URL del webhook que usa la interfaz.*
+Los workflows están exportados en `n8n/` y se pueden importar en cualquier instancia de n8n:
+
+| Workflow | Qué hace |
+|---|---|
+| `01-Cargar-material-del-Drive-en-Supabase.json` | Vigila la subcarpeta "Input RAG" de Drive cada 10 minutos (o se ejecuta a mano), lee cada PDF nuevo, lo divide en fragmentos de 1.000 caracteres con 150 de solapamiento y los guarda con sus embeddings y etiquetas en la tabla `documents` de Supabase. |
+| `02-webhook-agente-tutor.json` | Webhook único (`POST /webhook/ecos`) que usa la interfaz. Según el campo `accion`: validar al estudiante, aceptar el aviso de privacidad, listar, obtener y borrar chats, enviar un mensaje al tutor (RAG + planificación + reglas), pedir una pista y terminar la sesión con su resumen. Usa las tablas `estudiantes`, `chats` y `mensajes` de Supabase. |
+
+Pasos:
+
+1. Importa los dos workflows y configura las credenciales: OpenAI, Supabase (clave de servicio, solo en n8n) y Google Drive.
+2. En Supabase, crea la tabla `documents` con pgvector y las tablas `estudiantes`, `chats` y `mensajes`.
+3. En Drive, apunta el workflow 1 a tu carpeta "Input RAG" y ejecútalo para indexar el texto de Matemática 8vo (unidad 2, en `docs/`).
+4. En el workflow 2, apunta los nodos de Drive a la planificación microcurricular (un Google Doc; en `docs/` está la copia en .docx) y al documento de reglas del tutor. Activa el workflow y copia la URL del webhook en `VITE_N8N_URL`.
+5. Carga los CSV de `data/` en Google Sheets para el cruce con notas y asistencia.
 
 ## 8. Equipo
 
 | Integrante | Rol |
 |---|---|
-| Isabel Torres | [Producto / diseño / Pitch] |
-| Elisa Torres | [Automatización / Construcción] |
-| Nátali Torres | [Datos / documentación] |
+| Isabel Torres | Producto, diseño y pitch |
+| Elisa Torres | Automatización y construcción |
+| Nátali Torres | Datos y documentación |
 
 Ver también: [`PRIOR_WORK.md`](PRIOR_WORK.md) · [`AI_USAGE.md`](AI_USAGE.md) · [`LICENSE`](LICENSE)
