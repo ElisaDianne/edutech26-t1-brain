@@ -1333,7 +1333,7 @@
         1700
       ],
       "parameters": {
-        "jsCode": "const msgs = $input.all().map(i => i.json).filter(m => m.id && m.texto).sort((a, b) => a.id - b.id);\nconst conversacion = msgs.map(m => `${m.rol === 'ecos' ? 'Ecos' : 'Estudiante'}: ${m.texto}`).join('\\n').slice(-15000);\nconst schema = { type: 'object', additionalProperties: false, required: ['trabajaste', 'reforzar'],\n  properties: { trabajaste: { type: 'array', items: { type: 'string' } }, reforzar: { type: 'array', items: { type: 'string' } } } };\nreturn [{ json: { hay_mensajes: msgs.length > 0, req: { model: 'gpt-5.4-nano', response_format: { type: 'json_schema', json_schema: { name: 'resumen_sesion', strict: true, schema } },\n  messages: [{ role: 'system', content: 'Resume la sesión de estudio de un estudiante de 8vo EGB con su tutor Ecos. Devuelve \"trabajaste\" (1 a 3 temas que trabajó, frases cortas dirigidas al estudiante, sin juzgar) y \"reforzar\" (0 a 2 temas que le conviene reforzar; lista vacía si no hay). Español de Ecuador, sin mencionar notas ni diagnósticos.' },\n    { role: 'user', content: conversacion || '(sin mensajes)' }] } } }];"
+        "jsCode": "const msgs = $input.all().map(i => i.json).filter(m => m.id && m.texto).sort((a, b) => a.id - b.id);\nconst conversacion = msgs.map(m => `${m.rol === 'ecos' ? 'Ecos' : 'Estudiante'}: ${m.texto}`).join('\\n').slice(-15000);\nconst schema = { type: 'object', additionalProperties: false, required: ['trabajaste', 'reforzar'],\n  properties: { trabajaste: { type: 'array', items: { type: 'string' } }, reforzar: { type: 'array', items: { type: 'string' } } } };\nreturn [{ json: { hay_mensajes: msgs.length > 0, req: { model: 'gpt-5.5', reasoning_effort: 'low', response_format: { type: 'json_schema', json_schema: { name: 'resumen_sesion', strict: true, schema } },\n  messages: [{ role: 'system', content: 'Resume la sesión de estudio de un estudiante de 8vo EGB con su tutor Ecos, hablándole al estudiante (tú). REGLA PRINCIPAL: describe solo lo que el ESTUDIANTE escribió o hizo según sus propios mensajes. Lo que Ecos explicó o preguntó no cuenta como trabajo del estudiante. Si el estudiante no respondió una pregunta o no resolvió algo, no digas que lo hizo. Devuelve \"trabajaste\" (1 a 3 frases cortas; si casi no avanzó, di qué tema empezó a ver, por ejemplo \"Empezaste a repasar ecuaciones\") y \"reforzar\" (0 a 2 temas; lista vacía si no hay). Sin juzgar, español de Ecuador, sin notas ni diagnósticos.' },\n    { role: 'user', content: conversacion || '(sin mensajes)' }] } } }];"
       }
     },
     {
@@ -1423,6 +1423,647 @@
       "parameters": {
         "respondWith": "firstIncomingItem",
         "options": {}
+      }
+    },
+    {
+      "id": "496e519d-1abd-48da-adf5-bde77b58f1f3",
+      "name": "Docente: ¿hubo mensajes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        1700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "f9398455-2eed-4859-88c2-d23f11081c77",
+              "leftValue": "={{ $('Terminar: armar prompt').first().json.hay_mensajes }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b06c3678-5aed-4049-9ad0-6b3266fb2065",
+      "name": "Docente: chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        1700
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "chats",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $('Normalizar').first().json.chat_id }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "38501b7c-f388-4f1d-a7e3-a78c297f1094",
+      "name": "Docente: estudiante",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        1700
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "estudiantes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=codigo=eq.{{ $('Normalizar').first().json.codigo }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4932ec08-32b6-457d-a34c-269490b8372f",
+      "name": "Docente: datos del colegio (Sheets)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2760,
+        1700
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/%27Datos%20del%20colegio%27!A1%3AL500",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "5198f02e-bb01-4a15-8dd7-e2ccd57bb23b",
+      "name": "Docente: registro (Sheets)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2980,
+        1700
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/Registro!A1%3AU3000",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "f3a82da1-49dd-4f1e-b452-29c9a6862cda",
+      "name": "Docente: armar prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        1700
+      ],
+      "parameters": {
+        "jsCode": "const b = $('Normalizar').first().json;\nconst msgs = $('Terminar: mensajes de la sesión').all().map(i => i.json).filter(m => m.id).sort((a, x) => a.id - x.id);\nconst conv = msgs.filter(m => m.texto).map(m => `${m.rol === 'ecos' ? 'Ecos' : 'Estudiante'}: ${m.texto}`).join('\\n').slice(-16000);\nconst pistas = { paso_a_paso: 0, grafico: 0, ejemplo: 0 };\nfor (const m of msgs) { let p = m.pista; if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = null; } } if (p && pistas[p.tipo] !== undefined) pistas[p.tipo]++; }\nconst duracion = Math.max(1, Math.round((new Date(msgs[msgs.length - 1].creado_en) - new Date(msgs[0].creado_en)) / 60000));\nconst chat = $('Docente: chat').all().map(i => i.json).find(x => x.chat_id) || {};\nconst est = $('Docente: estudiante').all().map(i => i.json).find(x => x.codigo) || {};\nconst dc = $('Docente: datos del colegio (Sheets)').first().json.values || [];\nconst notas = dc.slice(1).filter(r => r[0] === b.codigo && String(r[2]) === '1').map(r => parseFloat(String(r[4]).replace(',', '.'))).filter(v => !isNaN(v));\nconst promedio = notas.length ? (notas.reduce((a, c) => a + c, 0) / notas.length).toFixed(2) : 'sin datos';\nconst asis = dc.slice(1).find(r => r[6] === b.codigo) || [];\nconst faltas = asis[11] !== undefined && asis[11] !== '' ? String(asis[11]) : 'sin datos';\nconst asistencia = asis[7] ? (100 * Number(asis[8]) / Number(asis[7])).toFixed(1) + ' %' : 'sin datos';\nconst reg = $('Docente: registro (Sheets)').first().json.values || [];\nconst previos = reg.slice(1).filter(r => r[3] === b.codigo).map(r => ({ fecha: r[1], destreza: r[6], estado: r[9] }));\nconst ctx = { codigo: b.codigo, chat_id: b.chat_id, session_id: b.session_id, nombre: est.nombre_ficticio || b.codigo, modo: chat.modo || 'general',\n  duracion, pistas, promedio, faltas, asistencia, previos, n_registro: Math.max(0, reg.length - 1) };\nconst system = `Eres el asistente de informes de Ecos, un tutor de Matemática 8vo EGB (Unidad 2). A partir de una sesión de estudio, llenas la fila que verá la docente en su informe.\nREGLAS:\n- Usa SOLO lo que el estudiante escribió en sus mensajes. Lo que Ecos explicó no cuenta como logro del estudiante. No inventes.\n- destreza: una de las 6 de la unidad. Agrupa M.4.1.6 y M.4.1.7 en M.4.1.5 y M.4.1.12 en M.4.1.10. Usa \"ninguna\" si la sesión no trabajó contenido de la unidad.\n  M.4.1.5 potencias, raíces y operaciones combinadas · M.4.1.8 lenguaje algebraico · M.4.1.10 ecuaciones y problemas · M.4.1.11 inecuaciones · M.4.3.1 tablas de frecuencias y gráficos · M.4.3.2 frecuencia relativa y acumulada.\n- estado_al_cerrar: \"Logrado\" si resolvió por sí mismo mostrando su proceso y respondió bien la pregunta de refuerzo; \"En proceso\" si avanzó pero con pistas o con errores menores; \"Aún no\" si no logró avanzar, tuvo errores de concepto o solo pidió la respuesta.\n- fortaleza, area_mejora, error_frecuente: frases cortas y concretas, en lenguaje que no etiqueta (\"necesita apoyo en…\", nunca \"estudiante en riesgo\"). error_frecuente vacío si no hubo. Nunca menciones condiciones, diagnósticos ni necesidades educativas.\n- pregunta_fuera_material: la pregunta de la materia que no estaba en el material, o \"\" si no hubo. Las preguntas fuera de tema (no escolares) no cuentan.\n- busca_respuesta: true si pidió la respuesta antes de intentar el proceso.\n- recomendacion: una acción concreta para la docente (con páginas del texto si sirve).\n- resumen: 1 o 2 frases para la docente: qué trabajó y cómo le fue.\n- alerta.tipo: \"Bienestar\" si expresó malestar emocional o riesgo; \"Aprendizaje\" si quedó en \"Aún no\" y además coincide con faltas en la unidad (2 o más), promedio menor a 7, o el mismo \"Aún no\" en una sesión anterior de esa destreza; \"Patrón a observar\" si se repite una forma de trabarse (por ejemplo, con enunciados largos) sin nombrar condiciones; si no, \"ninguna\".\n- alerta.titular: frase corta para el correo (por ejemplo \"Diego necesita apoyo en ecuaciones\"); alerta.que_observo: qué vio Ecos en la sesión; alerta.cruce: la coincidencia con notas y asistencia en una frase; alerta.accion_sugerida: qué puede hacer la docente (si es bienestar, sugerir conversar en privado y, si lo ve necesario, derivar al DECE). Si no hay alerta, deja esos textos vacíos.\nEspañol de Ecuador.`;\nconst user = `Estudiante: ${ctx.nombre} (${ctx.codigo}). Modo: ${ctx.modo}.\nPromedio de Matemática del 1.er quimestre: ${promedio}. Asistencia: ${asistencia}. Faltas en la unidad: ${faltas}.\nSesiones anteriores (destreza y estado): ${previos.slice(-8).map(r => `${r.destreza} ${r.estado} (${r.fecha})`).join('; ') || 'ninguna'}.\n\nSesión:\n${conv}`;\nconst S = (t) => ({ type: 'string' });\nconst schema = { type: 'object', additionalProperties: false,\n  required: ['destreza', 'estado_al_cerrar', 'fortaleza', 'area_mejora', 'error_frecuente', 'pregunta_fuera_material', 'busca_respuesta', 'recomendacion', 'resumen', 'alerta'],\n  properties: { destreza: { type: 'string', enum: ['M.4.1.5', 'M.4.1.8', 'M.4.1.10', 'M.4.1.11', 'M.4.3.1', 'M.4.3.2', 'ninguna'] },\n    estado_al_cerrar: { type: 'string', enum: ['Logrado', 'En proceso', 'Aún no'] }, fortaleza: S(), area_mejora: S(), error_frecuente: S(),\n    pregunta_fuera_material: S(), busca_respuesta: { type: 'boolean' }, recomendacion: S(), resumen: S(),\n    alerta: { type: 'object', additionalProperties: false, required: ['tipo', 'titular', 'que_observo', 'cruce', 'accion_sugerida'],\n      properties: { tipo: { type: 'string', enum: ['ninguna', 'Aprendizaje', 'Patrón a observar', 'Bienestar'] }, titular: S(), que_observo: S(), cruce: S(), accion_sugerida: S() } } } };\nreturn [{ json: { ctx, req: { model: 'gpt-5.5', reasoning_effort: 'low', messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n  response_format: { type: 'json_schema', json_schema: { name: 'fila_informe', strict: true, schema } } } } }];"
+      }
+    },
+    {
+      "id": "18a52e85-ffe1-4cf2-8a87-f35f24aa416c",
+      "name": "Docente: GPT fila del informe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3420,
+        1700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "Anhx4lRjnaALK6y2",
+          "name": "OpenAi account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "ca057267-06ee-4a9f-92d2-e82647790b1a",
+      "name": "Docente: armar fila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3640,
+        1700
+      ],
+      "parameters": {
+        "jsCode": "const g = JSON.parse($json.choices[0].message.content);\nconst c = $('Docente: armar prompt').first().json.ctx;\nconst modoLabel = { general: 'General', estudio: 'Estudiar un tema', actividad: 'Hacer una actividad o proyecto', repaso: 'Repasar o reforzar', ponerse_al_dia: 'Ponerme al día' };\nconst ec = new Date(Date.now() - 5 * 3600000);\nconst fecha = `28/11/2025 ${String(ec.getUTCHours()).padStart(2, '0')}:${String(ec.getUTCMinutes()).padStart(2, '0')}`;\nconst prev = c.previos.filter(r => r.destreza === g.destreza).slice(-1)[0];\nconst id_sesion = 'S-' + String(c.n_registro + 1).padStart(4, '0');\nconst hayAlerta = g.alerta && g.alerta.tipo && g.alerta.tipo !== 'ninguna';\nconst fila = [id_sesion, fecha, c.duracion, c.codigo, c.nombre, 'Unidad 2', g.destreza, modoLabel[c.modo] || 'General', prev ? prev.estado : '', g.estado_al_cerrar,\n  g.fortaleza, g.area_mejora, g.error_frecuente, c.pistas.paso_a_paso, c.pistas.grafico, c.pistas.ejemplo, g.pregunta_fuera_material,\n  g.busca_respuesta ? 'Sí' : 'No', g.recomendacion, g.resumen, hayAlerta ? g.alerta.tipo : ''];\nreturn [{ json: { fila, registrar: g.destreza !== 'ninguna', hayAlerta, g, c, fecha, id_sesion } }];"
+      }
+    },
+    {
+      "id": "53ac33ea-4c0a-4d25-8df7-b9118ced03cb",
+      "name": "Docente: ¿registrar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3860,
+        1700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "bea78d3f-bad6-45b5-9a5c-9e4c9c5637b9",
+              "leftValue": "={{ $json.registrar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "98b673ca-f71a-4583-aec6-064346f1876e",
+      "name": "Docente: agregar fila a Registro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4080,
+        1580
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/Registro!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [ $('Docente: armar fila').first().json.fila ] }) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "d62239f3-7a7a-48bb-92d3-8f4458b6875d",
+      "name": "Alerta: ¿hay alerta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4300,
+        1700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "9743e6d2-af61-43d1-aeb2-97c076fed958",
+              "leftValue": "={{ $('Docente: armar fila').first().json.hayAlerta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "96e64a64-3824-40ac-9cd1-b94fa08a41a5",
+      "name": "Alerta: leer Alertas (Sheets)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4520,
+        1700
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/Alertas!A1%3AM2000",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "ab7a9183-aaf7-461a-9f30-4ae6b6f84068",
+      "name": "Alerta: armar fila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4740,
+        1700
+      ],
+      "parameters": {
+        "jsCode": "const f = $('Docente: armar fila').first().json; const g = f.g, c = f.c;\nconst vals = $json.values || [];\nconst nums = vals.slice(1).map(r => parseInt(String(r[0] || '').replace(/\\D/g, ''), 10)).filter(n => !isNaN(n));\nconst id = 'AL-' + String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0');\nconst destreza = g.destreza === 'ninguna' ? '—' : g.destreza;\nconst fila = [id, f.fecha, c.codigo, c.nombre, g.alerta.tipo, destreza, g.alerta.que_observo, g.alerta.cruce, g.alerta.accion_sugerida, 'Pendiente', '', '', f.registrar ? f.id_sesion : ''];\nreturn [{ json: { id, fila } }];"
+      }
+    },
+    {
+      "id": "ab89e4f9-7c2a-4628-9bd9-fb16a60ff021",
+      "name": "Alerta: agregar a Alertas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4960,
+        1700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/Alertas!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [ $('Alerta: armar fila').first().json.fila ] }) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "d9e272ea-664e-46d1-8b89-fa5a85602b04",
+      "name": "Alerta: leer plantilla HTML (Drive)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5180,
+        1700
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files/1C_YwdcPGhCGbXRRQtd-_d4jykSzHDqSC?alt=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "me5LrX3RS0VFQklk",
+          "name": "Google Drive account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "a403c401-d8c0-4cd0-b64c-91e6f66dd7bc",
+      "name": "Alerta: llenar plantilla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5400,
+        1700
+      ],
+      "parameters": {
+        "jsCode": "const f = $('Docente: armar fila').first().json; const g = f.g, c = f.c;\nconst id = $('Alerta: armar fila').first().json.id;\nconst NOMBRES = { 'M.4.1.5': 'Potencias, raíces y operaciones combinadas', 'M.4.1.8': 'Lenguaje algebraico', 'M.4.1.10': 'Ecuaciones y problemas', 'M.4.1.11': 'Inecuaciones', 'M.4.3.1': 'Tablas de frecuencias y gráficos', 'M.4.3.2': 'Frecuencia relativa y acumulada' };\nconst base = 'https://n8n.edgemarketing.tech/webhook/ecos-alerta?id=' + encodeURIComponent(id) + '&c=' + encodeURIComponent(c.chat_id) + '&s=' + encodeURIComponent(c.session_id);\nconst datos = { docente_nombre: 'Lcda. Ana Salazar', colegio: 'Colegio Gotitas del Saber', curso: '8vo EGB A', fecha_hora: f.fecha, tipo_alerta: g.alerta.tipo,\n  titular: g.alerta.titular, estudiante: c.nombre, codigo: c.codigo, unidad: 'Unidad 2',\n  destreza: g.destreza === 'ninguna' ? 'Sin destreza específica' : `${g.destreza} · ${NOMBRES[g.destreza] || ''}`, destreza_codigo: g.destreza === 'ninguna' ? '' : g.destreza,\n  que_observo: g.alerta.que_observo + (g.alerta.cruce ? ' ' + g.alerta.cruce : ''), promedio: c.promedio, faltas: c.faltas, accion_sugerida: g.alerta.accion_sugerida,\n  url_confirmar: base + '&accion=confirmar', url_descartar: base + '&accion=descartar',\n  url_informe: 'https://docs.google.com/spreadsheets/d/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/edit' };\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nlet html = String($json.texto || '');\nhtml = html.replace(/\\{\\{\\s*\\$json\\.([a-z_]+)\\s*\\}\\}/g, (m, k) => k.startsWith('url_') ? datos[k] || '' : esc(datos[k]));\nconst subject = `Ecos · Alerta de ${datos.tipo_alerta}: ${datos.estudiante}${datos.destreza_codigo ? ' · ' + datos.destreza_codigo : ''}`;\nreturn [{ json: { html, subject } }];"
+      }
+    },
+    {
+      "id": "b40f5720-1c8a-4141-b734-907b2a295aa7",
+      "name": "Alerta: enviar correo a la docente",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        5620,
+        1700
+      ],
+      "parameters": {
+        "sendTo": "elisatorres98@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2t5Z5hqGTv4xZBwE",
+          "name": "Gmail account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "d81be9df-cdff-445d-b773-f7bf43dc6719",
+      "name": "Webhook alerta (confirmar o descartar)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        2300
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "ecos-alerta",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "9eab3aef-437e-4fe8-b752-37a3548f183c"
+    },
+    {
+      "id": "edf8acef-a8e5-4e56-8b47-a456eb1d1366",
+      "name": "Decisión: leer enlace",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        2300
+      ],
+      "parameters": {
+        "jsCode": "const q = $json.query || {};\nreturn [{ json: { id: String(q.id || ''), accion: q.accion === 'confirmar' ? 'confirmar' : 'descartar', chat_id: String(q.c || ''), session_id: String(q.s || '') } }];"
+      }
+    },
+    {
+      "id": "b3eade09-60e6-478f-9b5c-f2e7e0a6c724",
+      "name": "Decisión: leer Alertas (Sheets)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        2300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/Alertas!A1%3AM2000",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "5f378855-6ad5-4d48-9449-e15710ec8948",
+      "name": "Decisión: ubicar alerta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        2300
+      ],
+      "parameters": {
+        "jsCode": "const q = $('Decisión: leer enlace').first().json;\nconst vals = $json.values || [];\nconst idx = vals.findIndex(r => r[0] === q.id);\nconst ec = new Date(Date.now() - 5 * 3600000);\nconst fecha = `28/11/2025 ${String(ec.getUTCHours()).padStart(2, '0')}:${String(ec.getUTCMinutes()).padStart(2, '0')}`;\nconst fila = idx > 0 ? vals[idx] : [];\nreturn [{ json: { ...q, fila_n: idx > 0 ? idx + 1 : 0, fila, fecha, estado: q.accion === 'confirmar' ? 'Confirmada' : 'Descartada' } }];"
+      }
+    },
+    {
+      "id": "cbdcd685-8c19-4185-aeb6-0c718a459d2b",
+      "name": "Decisión: actualizar estado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        2300
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/1k_-u0EWZZRLlgfzcIDG1Cjz85O2h0Oq95r5qYjKQ2us/values/Alertas!J' + $json.fila_n + ':K' + $json.fila_n + '?valueInputOption=USER_ENTERED' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [[ $json.estado, $json.fecha ]] }) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kQWcMfnjDMUJsUfO",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "8be2661b-0df9-4c9c-b4eb-748d7b9baddc",
+      "name": "Decisión: ¿confirmó?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        2300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "0da2ec41-7083-48f0-9b78-1f31e162fe71",
+              "leftValue": "={{ $('Decisión: ubicar alerta').first().json.accion === 'confirmar' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d1d02c58-817b-41e3-b569-23a3b91bf359",
+      "name": "Decisión: chat de la sesión",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        2180
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "mensajes",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "=chat_id=eq.{{ $('Decisión: ubicar alerta').first().json.chat_id || '00000000-0000-0000-0000-000000000000' }}&session_id=eq.{{ $('Decisión: ubicar alerta').first().json.session_id || 'X' }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SDSj7cjBMBFh0PY1",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "afd6f188-6415-4fd5-b057-d5811eeb8697",
+      "name": "Decisión: armar reporte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        2180
+      ],
+      "parameters": {
+        "jsCode": "const a = $('Decisión: ubicar alerta').first().json; const f = a.fila || [];\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst msgs = $input.all().map(i => i.json).filter(m => m.id && m.texto).sort((x, y) => x.id - y.id);\nconst chat = msgs.map(m => `<tr><td style=\"padding:8px 10px;vertical-align:top;font-weight:bold;color:${m.rol === 'ecos' ? '#083D77' : '#1F2A37'};white-space:nowrap\">${m.rol === 'ecos' ? 'Ecos' : esc(f[3] || 'Estudiante')}</td><td style=\"padding:8px 10px;color:#1F2A37;white-space:pre-wrap\">${esc(m.texto)}</td></tr>`).join('');\nconst html = `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#1F2A37\">\n<h2 style=\"color:#083D77;margin:0 0 4px\">Reporte de alerta ${esc(a.id)} · ${esc(f[4] || '')}</h2>\n<p style=\"margin:0 0 16px;color:#5B6B7B\">${esc(f[3] || '')} (${esc(f[2] || '')}) · ${esc(f[5] || '')} · Colegio Gotitas del Saber · Confirmada el ${esc(a.fecha)}</p>\n<p><b>Qué observó Ecos:</b> ${esc(f[6] || '')}</p><p><b>Cruce con notas y asistencia:</b> ${esc(f[7] || '')}</p><p><b>Acción sugerida:</b> ${esc(f[8] || '')}</p>\n<h3 style=\"color:#083D77;margin-top:24px\">Chat completo de la sesión</h3>\n<table style=\"border-collapse:collapse;width:100%;border:1px solid #DCE6EE\">${chat || '<tr><td style=\"padding:8px\">No se encontraron mensajes de esta sesión.</td></tr>'}</table>\n<p style=\"margin-top:20px;font-size:12px;color:#6B7785\">Este reporte se envía porque confirmaste la alerta. Puedes reenviarlo al DECE o a quien corresponda. Ecos · Tutor académico, un producto de Brain.</p></div>`;\nreturn [{ json: { html, subject: `Ecos · Reporte de la alerta ${a.id}: ${f[3] || ''}` } }];"
+      }
+    },
+    {
+      "id": "e044a26a-3537-4490-8ab2-bcff0c7ffe68",
+      "name": "Decisión: enviar reporte con el chat",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        2180
+      ],
+      "parameters": {
+        "sendTo": "elisatorres98@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2t5Z5hqGTv4xZBwE",
+          "name": "Gmail account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "75581d5f-13ed-4dec-8c90-e6539441b384",
+      "name": "Decisión: página de respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        2300
+      ],
+      "parameters": {
+        "jsCode": "const a = $('Decisión: ubicar alerta').first().json;\nconst ok = a.fila_n > 0;\nconst msg = !ok ? 'No encontramos esta alerta.' : a.accion === 'confirmar' ? 'Listo. Confirmaste la alerta y te enviamos a tu correo el reporte con el resumen y el chat completo.' : 'Listo. Descartaste la alerta. Quedó registrado en el informe.';\nconst html = `<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Ecos · Alerta ${a.id}</title></head>\n<body style=\"margin:0;background:#F6F1E4;font-family:Arial,Helvetica,sans-serif\"><div style=\"max-width:520px;margin:60px auto;background:#fff;border-radius:16px;padding:32px;border:1px solid #DCE6EE\">\n<h1 style=\"color:#083D77;font-size:22px;margin:0 0 12px\">Ecos · Alerta ${a.id}</h1><p style=\"font-size:16px;line-height:24px;color:#1F2A37\">${msg}</p></div></body></html>`;\nreturn [{ json: { html } }];"
+      }
+    },
+    {
+      "id": "87b3d55b-441a-4d53-a791-777006cd6e43",
+      "name": "Responder: página de decisión",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        2300
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
       }
     }
   ],
@@ -2004,6 +2645,317 @@
         [
           {
             "node": "Responder: terminar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder: terminar": {
+      "main": [
+        [
+          {
+            "node": "Docente: ¿hubo mensajes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: ¿hubo mensajes?": {
+      "main": [
+        [
+          {
+            "node": "Docente: chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: chat": {
+      "main": [
+        [
+          {
+            "node": "Docente: estudiante",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: estudiante": {
+      "main": [
+        [
+          {
+            "node": "Docente: datos del colegio (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: datos del colegio (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Docente: registro (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: registro (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Docente: armar prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: armar prompt": {
+      "main": [
+        [
+          {
+            "node": "Docente: GPT fila del informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: GPT fila del informe": {
+      "main": [
+        [
+          {
+            "node": "Docente: armar fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: armar fila": {
+      "main": [
+        [
+          {
+            "node": "Docente: ¿registrar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: ¿registrar?": {
+      "main": [
+        [
+          {
+            "node": "Docente: agregar fila a Registro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alerta: ¿hay alerta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docente: agregar fila a Registro": {
+      "main": [
+        [
+          {
+            "node": "Alerta: ¿hay alerta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta: ¿hay alerta?": {
+      "main": [
+        [
+          {
+            "node": "Alerta: leer Alertas (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta: leer Alertas (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Alerta: armar fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta: armar fila": {
+      "main": [
+        [
+          {
+            "node": "Alerta: agregar a Alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta: agregar a Alertas": {
+      "main": [
+        [
+          {
+            "node": "Alerta: leer plantilla HTML (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta: leer plantilla HTML (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Alerta: llenar plantilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta: llenar plantilla": {
+      "main": [
+        [
+          {
+            "node": "Alerta: enviar correo a la docente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook alerta (confirmar o descartar)": {
+      "main": [
+        [
+          {
+            "node": "Decisión: leer enlace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: leer enlace": {
+      "main": [
+        [
+          {
+            "node": "Decisión: leer Alertas (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: leer Alertas (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Decisión: ubicar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: ubicar alerta": {
+      "main": [
+        [
+          {
+            "node": "Decisión: actualizar estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: actualizar estado": {
+      "main": [
+        [
+          {
+            "node": "Decisión: ¿confirmó?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: ¿confirmó?": {
+      "main": [
+        [
+          {
+            "node": "Decisión: chat de la sesión",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decisión: página de respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: chat de la sesión": {
+      "main": [
+        [
+          {
+            "node": "Decisión: armar reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: armar reporte": {
+      "main": [
+        [
+          {
+            "node": "Decisión: enviar reporte con el chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: enviar reporte con el chat": {
+      "main": [
+        [
+          {
+            "node": "Decisión: página de respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión: página de respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder: página de decisión",
             "type": "main",
             "index": 0
           }
